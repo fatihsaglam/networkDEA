@@ -5,15 +5,18 @@ make_twostage <- function(seed = 11) {
                      node("s2", z_in = c("z1", "z2"), outputs = c("y1", "y2"))))
 }
 
-test_that("two-node generalized model reproduces two-stage flexible synergy", {
+test_that("two-node generalized model: product of stand-alone stage scores, lossless", {
   m <- make_twostage()
+  sc <- function(M) sweep(as.matrix(M), 2, colMeans(as.matrix(M)), "/")
+  X <- sc(m$d$x); Z <- sc(m$d$z); Y <- sc(m$d$y)
   for (rts in c("crs", "vrs")) for (ori in c("input", "output")) {
     g <- ndea(m$dat, m$net, rts = rts, orientation = ori)
-    t2 <- ndea_two_stage(m$d$x, m$d$z, m$d$y, rts = rts, orientation = ori)
+    e1 <- vapply(1:25, function(o) radial_env(X, Z, o, rts, ori), numeric(1))
+    e2 <- vapply(1:25, function(o) radial_env(Z, Y, o, rts, ori), numeric(1))
     expect_true(all(g$status == 0))
-    expect_equal(g$efficiency$system, t2$efficiency$system, tolerance = 1e-7)
-    expect_equal(g$efficiency$s1, t2$efficiency$stage1, tolerance = 1e-7)
-    expect_equal(g$efficiency$s2, t2$efficiency$stage2, tolerance = 1e-7)
+    expect_equal(g$efficiency$s1, e1, tolerance = 1e-7)
+    expect_equal(g$efficiency$s2, e2, tolerance = 1e-7)
+    expect_equal(g$efficiency$system, e1 * e2, tolerance = 1e-7)
     expect_true(all(g$efficiency$synergy == "lossless"))
     expect_equal(g$efficiency$D_star, rep(0, 25), tolerance = 1e-7)
   }
@@ -27,7 +30,7 @@ test_that("stand-alone node efficiency matches the radial envelopment model", {
   nd <- list(X = X, Zin = matrix(0, 25, 0), Y = Y, Zout = matrix(0, 25, 0), name = "n")
   for (rts in c("crs", "vrs")) for (ori in c("input", "output")) {
     a <- vapply(1:25, function(o) .node_standalone(nd, o, rts, ori), numeric(1))
-    b <- vapply(1:25, function(o) .radial_env(X, Y, o, rts, ori)$eff, numeric(1))
+    b <- vapply(1:25, function(o) radial_env(X, Y, o, rts, ori), numeric(1))
     expect_equal(a, b, tolerance = 1e-7)
   }
 })

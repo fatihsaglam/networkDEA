@@ -1,60 +1,103 @@
-#' Generalized Network DEA
+#' Network DEA
 #'
 #' Efficiency of DMUs whose internal structure is an arbitrary network of
-#' nodes (serial, parallel or mixed) linked by intermediate products, following
-#' the generalized network DEA model of the MaxDEA Team (2026).
+#' nodes (serial, parallel or mixed) linked by intermediate products. The
+#' network is defined with [network()] and [node()]; the `model` argument
+#' selects how the intermediate products are treated.
 #'
-#' The computation has two steps for every DMU. First each node is evaluated on
-#' its own, treating its intermediate inputs as inputs and its intermediate
-#' outputs as outputs, giving the stand-alone node efficiencies
-#' \eqn{E^{(t)*}}. Second, a network model couples the nodes through a single
-#' conservation constraint on the total value of the intermediates and
-#' measures the *synergy loss* `D*` (zero or negative):
+#' @section Models:
+#' * `"generalized"` (default): the generalized network DEA model of the
+#'   MaxDEA Team (2026). Every node is first evaluated on its own, treating its
+#'   intermediate inputs as inputs and its intermediate outputs as outputs
+#'   (stand-alone node efficiencies \eqn{E^{(t)*}}). A network model then
+#'   couples the nodes through a single conservation constraint on the total
+#'   value of the intermediates and measures the *synergy loss* `D*` (zero or
+#'   negative):
+#'   * `D* = 0` (**lossless synergy**): the stand-alone node efficiencies can
+#'     all be attained simultaneously. Node efficiencies are unique and the
+#'     system efficiency is \eqn{E^* = \prod_t (E^{(t)*})^{\omega_t}}.
+#'   * `D* < 0` (**lossy synergy**): the node efficiencies of the network model
+#'     are smaller than the stand-alone ones and generally **not unique**; the
+#'     values reported come from one optimal solution of the linear program. A
+#'     typical cause is a zero weight on an intermediate product.
 #'
-#' * `D* = 0` (**lossless synergy**): the stand-alone node efficiencies can all
-#'   be attained simultaneously. The node efficiencies are unique and the system
-#'   efficiency is \eqn{E^* = \prod_t (E^{(t)*})^{\omega_t}}.
-#' * `D* < 0` (**lossy synergy**): the node efficiencies of the network model are
-#'   smaller than the stand-alone ones and are generally **not unique**; the
-#'   values reported come from one optimal solution of the linear program. A
-#'   typical cause is a zero weight on an intermediate product.
+#'   The node weights \eqn{\omega_t} (`omega`) express the role of each node:
+#'   all 1 (default) gives the product of node efficiencies, suited to serial
+#'   structures; \eqn{\omega_t = 1/N} gives the geometric mean, suited to
+#'   parallel structures. They must satisfy \eqn{1 \le \sum_t \omega_t \le N}.
+#'   For a two-node chain this is the two-stage model with *flexible synergy*:
+#'   only the total value of the intermediates must match between the stage that
+#'   produces them and the stage that consumes them.
+#' * `"classical"`: the classical centralized model with *rigid synergy*
+#'   (Kao and Hwang, 2008; Liang, Cook and Zhu, 2008). Each node has its own
+#'   intensity vector \eqn{\lambda^{(t)}}; the amount of an intermediate
+#'   produced by its producing node must be at least the amount used by every
+#'   consuming node (the two stages share one price per intermediate in the
+#'   multiplier form). A single radial factor is applied to the final inputs
+#'   (input orientation) or final outputs (output orientation) of all nodes.
+#'   Under variable returns to scale the intensities of every node sum to one.
+#'   The system efficiency is at most the product of the stand-alone node
+#'   efficiencies (CRS) and the decomposition into node efficiencies is
+#'   generally not unique, so only the system efficiency is reported.
+#' * `"fixed_intermediate"`: network DEA with the intermediates held fixed at
+#'   their observed values (Faere and Grosskopf, 2000, type). Each node has its
+#'   own technology; no node can change the intermediates, so nodes are
+#'   effectively independent and only the final inputs (or outputs) are scaled
+#'   radially. The system score is therefore driven by the nodes that use final
+#'   inputs (input orientation) or produce final outputs (output orientation).
 #'
-#' The weights \eqn{\omega_t} express the role of each node: all 1 (default)
-#' gives the product of node efficiencies, suited to serial structures;
-#' \eqn{\omega_t = 1/N} gives the geometric mean, suited to parallel
-#' structures. They must satisfy \eqn{1 \le \sum_t \omega_t \le N}.
-#'
-#' With two nodes (a stage producing intermediates and a stage consuming them)
-#' this model gives the same results as [ndea_two_stage()] with
-#' `synergy = "flexible"`.
+#' `"classical"` and `"fixed_intermediate"` reproduce, on simulated data, the
+#' results of the classical two-stage model and of the "Free Intermediate Type"
+#' and "Fixed Intermediate Type" network options of an older MaxDEA version
+#' (input orientation checked, CRS and VRS). The CRS formulation of
+#' `"classical"` is the one in the MaxDEA manual (9.26); its VRS version and
+#' `"fixed_intermediate"` were inferred from the observed results.
 #'
 #' Not (yet) provided: reference sets (lambdas) and projections for the
-#' network model, and models based on full-dimensional efficient facets
+#' `"generalized"` model, and models based on full-dimensional efficient facets
 #' (FDEF). Data are internally rescaled by column means; scores do not depend on
 #' measurement units.
 #'
 #' @param data Data frame with one row per DMU and one column per variable.
 #' @param network A network created with [network()].
+#' @param model `"generalized"`, `"classical"` or `"fixed_intermediate"`; see
+#'   Models.
 #' @param rts Returns to scale: `"crs"` or `"vrs"`.
 #' @param orientation `"input"` or `"output"`.
 #' @param omega Numeric vector of node weights \eqn{\omega_t} (one per node,
-#'   in the order of the nodes). Default: all 1.
+#'   in the order of the nodes), `"generalized"` model only. Default: all 1.
 #' @param dmu Optional DMU names. Defaults to the row names of `data`.
-#' @param tol Tolerance for declaring `D* = 0`.
+#' @param tol Tolerance for declaring `D* = 0` (`"generalized"` only).
 #'
 #' @return An object of class `"ndea"`, a list with
-#'   * `efficiency`: data frame with `system`, one column per node, `D_star`
-#'     and `synergy` (`"lossless"` / `"lossy"`);
-#'   * `standalone`: matrix of stand-alone node efficiencies;
+#'   * `efficiency`: data frame with `dmu` and `system`; for `"generalized"`
+#'     also one column per node, `D_star` and `synergy`
+#'     (`"lossless"` / `"lossy"`);
+#'   * `standalone`: matrix of stand-alone node efficiencies (`"generalized"`);
 #'   * `weights`: list (one entry per DMU) of lists (one per node) with the
-#'     multipliers (shadow prices) in original units;
-#'   * `status`: lpSolve status codes.
+#'     multipliers (shadow prices) in original units (`"generalized"`);
+#'   * `lambda`: list with one matrix per node (rows = evaluated DMUs, columns =
+#'     reference DMUs) (`"classical"`, `"fixed_intermediate"`);
+#'   * `targets`: radial targets of the final inputs and outputs in original
+#'     units (`"classical"`, `"fixed_intermediate"`);
+#'   * `status`: lpSolve status codes (0 = solved).
 #'
 #' @references
+#' Kao, C. and Hwang, S.-N. (2008). Efficiency decomposition in two-stage data
+#' envelopment analysis: An application to non-life insurance companies in
+#' Taiwan. *European Journal of Operational Research*, 185(1), 418-429.
+#'
+#' Liang, L., Cook, W. D. and Zhu, J. (2008). DEA models for two-stage processes:
+#' Game approach and efficiency decomposition. *Naval Research Logistics*, 55(7),
+#' 643-653.
+#'
+#' Faere, R. and Grosskopf, S. (2000). Network DEA. *Socio-Economic Planning
+#' Sciences*, 34(1), 35-49.
+#'
 #' MaxDEA Team (2026). Innovative Two-Stage and Generalized Network DEA.
 #' MaxDEA Software Ltd. (Not peer reviewed.)
 #'
-#' @seealso [node()], [network()], [ndea_two_stage()]
+#' @seealso [node()], [network()], [ndea_simulate()]
 #' @examples
 #' d <- ndea_simulate(n = 15, m = 2, k = 1, s = 1, seed = 3)
 #' dat <- data.frame(d$x, d$z, d$y)
@@ -62,19 +105,34 @@
 #'   node("stage1", inputs = c("x1", "x2"), z_out = "z1"),
 #'   node("stage2", z_in = "z1", outputs = "y1")
 #' )
-#' res <- ndea(dat, net, rts = "vrs", orientation = "input")
-#' res
+#' ndea(dat, net, rts = "vrs", orientation = "input")
+#' ndea(dat, net, model = "classical", rts = "crs")
 #' @export
-ndea <- function(data, network, rts = c("crs", "vrs"),
-                 orientation = c("input", "output"), omega = NULL,
-                 dmu = NULL, tol = 1e-6) {
+ndea <- function(data, network,
+                 model = c("generalized", "classical", "fixed_intermediate"),
+                 rts = c("crs", "vrs"), orientation = c("input", "output"),
+                 omega = NULL, dmu = NULL, tol = 1e-6) {
+  model <- match.arg(model)
   rts <- .rts(rts)
   orientation <- .orient(orientation)
+  if (model != "generalized" && !is.null(omega)) {
+    warning("`omega` is only used by model = \"generalized\" and is ignored.", call. = FALSE)
+    omega <- NULL
+  }
+  p <- .ndea_prep(data, network, dmu)
+  if (model == "generalized") {
+    .ndea_generalized(p, network, rts, orientation, omega, tol, match.call())
+  } else {
+    .ndea_envelopment(p, network, model, rts, orientation, match.call())
+  }
+}
+
+# Common data preparation: validation, scaling, per-node data matrices.
+.ndea_prep <- function(data, network, dmu) {
   if (!inherits(network, "ndea_network")) {
     stop("`network` must be created with `network()`.", call. = FALSE)
   }
   nodes <- network$nodes
-  N <- length(nodes)
   data <- as.data.frame(data)
   vars <- unique(unlist(lapply(nodes, function(nd) c(nd$inputs, nd$outputs, nd$z_in, nd$z_out))))
   miss <- setdiff(vars, names(data))
@@ -88,14 +146,6 @@ ndea <- function(data, network, rts = c("crs", "vrs"),
     if (is.null(dmu)) dmu <- as.character(seq_len(n))
   }
   if (length(dmu) != n) stop("`dmu` must have one name per row.", call. = FALSE)
-  if (is.null(omega)) omega <- rep(1, N)
-  if (length(omega) != N || any(!is.finite(omega)) || any(omega <= 0)) {
-    stop("`omega` must be a positive vector with one entry per node.", call. = FALSE)
-  }
-  if (sum(omega) < 1 - 1e-8 || sum(omega) > N + 1e-8) {
-    stop("The node weights must satisfy 1 <= sum(omega) <= number of nodes.", call. = FALSE)
-  }
-
   # per-variable scale factors (shared by all nodes that use a variable)
   sc <- vapply(vars, function(v) .scale_factors(.prep_matrix(data[v], v)), numeric(1))
   getm <- function(cols) {
@@ -108,8 +158,22 @@ ndea <- function(data, network, rts = c("crs", "vrs"),
     list(name = nd$name, X = getm(nd$inputs), Zin = getm(nd$z_in),
          Y = getm(nd$outputs), Zout = getm(nd$z_out))
   })
+  list(nodes = nodes, N = length(nodes), n = n, dmu = dmu, sc = sc,
+       nd_data = nd_data, node_names = names(nodes))
+}
 
-  node_names <- names(nodes)
+# Generalized network model (MaxDEA manual 9.3).
+.ndea_generalized <- function(p, network, rts, orientation, omega, tol, cl) {
+  nodes <- p$nodes; N <- p$N; n <- p$n; dmu <- p$dmu; sc <- p$sc
+  nd_data <- p$nd_data; node_names <- p$node_names
+  if (is.null(omega)) omega <- rep(1, N)
+  if (length(omega) != N || any(!is.finite(omega)) || any(omega <= 0)) {
+    stop("`omega` must be a positive vector with one entry per node.", call. = FALSE)
+  }
+  if (sum(omega) < 1 - 1e-8 || sum(omega) > N + 1e-8) {
+    stop("The node weights must satisfy 1 <= sum(omega) <= number of nodes.", call. = FALSE)
+  }
+
   E_sa <- matrix(NA_real_, n, N, dimnames = list(dmu, node_names))
   E_net <- E_sa
   D_star <- rep(NA_real_, n)
@@ -151,8 +215,9 @@ ndea <- function(data, network, rts = c("crs", "vrs"),
                     stringsAsFactors = FALSE, check.names = FALSE)
   rownames(eff) <- NULL
   out <- list(efficiency = eff, standalone = E_sa, weights = wts,
-              status = status, call = match.call(),
-              settings = list(rts = rts, orientation = orientation,
+              status = status, call = cl,
+              settings = list(model = "generalized", rts = rts,
+                              orientation = orientation,
                               omega = stats::setNames(omega, node_names),
                               nodes = node_names, tol = tol),
               network = network)
@@ -272,13 +337,18 @@ ndea <- function(data, network, rts = c("crs", "vrs"),
 #' @export
 print.ndea <- function(x, digits = 4, ...) {
   s <- x$settings
-  cat("Generalized network DEA (", toupper(s$rts), ", ", s$orientation,
-      "-oriented), ", length(s$nodes), " nodes: ", paste(s$nodes, collapse = ", "),
-      "\n", sep = "")
-  cat("Node weights (omega):", paste(format(s$omega, digits = 3), collapse = " "), "\n")
+  lab <- c(generalized = "Generalized network DEA",
+           classical = "Network DEA, classical (rigid synergy)",
+           fixed_intermediate = "Network DEA, fixed intermediates")[[s$model]]
+  cat(lab, " (", toupper(s$rts), ", ", s$orientation, "-oriented), ",
+      length(s$nodes), " nodes: ", paste(s$nodes, collapse = ", "), "\n", sep = "")
   e <- x$efficiency
-  cat("Synergy: ", sum(e$synergy == "lossless", na.rm = TRUE), " lossless, ",
-      sum(e$synergy == "lossy", na.rm = TRUE), " lossy DMUs\n\n", sep = "")
+  if (s$model == "generalized") {
+    cat("Node weights (omega):", paste(format(s$omega, digits = 3), collapse = " "), "\n")
+    cat("Synergy: ", sum(e$synergy == "lossless", na.rm = TRUE), " lossless, ",
+        sum(e$synergy == "lossy", na.rm = TRUE), " lossy DMUs\n", sep = "")
+  }
+  cat("\n")
   print(format(e, digits = digits), row.names = FALSE)
   invisible(x)
 }
@@ -286,7 +356,7 @@ print.ndea <- function(x, digits = 4, ...) {
 #' @export
 summary.ndea <- function(object, ...) {
   e <- object$efficiency
-  cols <- c("system", object$settings$nodes)
+  cols <- intersect(c("system", object$settings$nodes), names(e))
   tab <- t(vapply(cols, function(cn) {
     v <- e[[cn]]
     c(Mean = mean(v, na.rm = TRUE), SD = stats::sd(v, na.rm = TRUE),
@@ -294,17 +364,20 @@ summary.ndea <- function(object, ...) {
       `# efficient` = sum(v > 1 - 1e-6, na.rm = TRUE))
   }, numeric(5)))
   structure(list(table = tab, settings = object$settings, n = nrow(e),
-                 synergy = table(e$synergy)), class = "summary.ndea")
+                 synergy = if ("synergy" %in% names(e)) table(e$synergy)),
+            class = "summary.ndea")
 }
 
 #' @export
 print.summary.ndea <- function(x, digits = 4, ...) {
   s <- x$settings
-  cat("Generalized network DEA (", toupper(s$rts), ", ", s$orientation,
+  cat("Network DEA, model ", s$model, " (", toupper(s$rts), ", ", s$orientation,
       "-oriented), ", x$n, " DMUs\n\n", sep = "")
   print(round(x$table, digits))
-  cat("\nSynergy:\n")
-  print(x$synergy)
+  if (!is.null(x$synergy)) {
+    cat("\nSynergy:\n")
+    print(x$synergy)
+  }
   invisible(x)
 }
 

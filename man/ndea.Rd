@@ -2,11 +2,12 @@
 % Please edit documentation in R/ndea.R
 \name{ndea}
 \alias{ndea}
-\title{Generalized Network DEA}
+\title{Network DEA}
 \usage{
 ndea(
   data,
   network,
+  model = c("generalized", "classical", "fixed_intermediate"),
   rts = c("crs", "vrs"),
   orientation = c("input", "output"),
   omega = NULL,
@@ -19,64 +20,102 @@ ndea(
 
 \item{network}{A network created with \code{\link[=network]{network()}}.}
 
+\item{model}{\code{"generalized"}, \code{"classical"} or \code{"fixed_intermediate"}; see
+Models.}
+
 \item{rts}{Returns to scale: \code{"crs"} or \code{"vrs"}.}
 
 \item{orientation}{\code{"input"} or \code{"output"}.}
 
 \item{omega}{Numeric vector of node weights \eqn{\omega_t} (one per node,
-in the order of the nodes). Default: all 1.}
+in the order of the nodes), \code{"generalized"} model only. Default: all 1.}
 
 \item{dmu}{Optional DMU names. Defaults to the row names of \code{data}.}
 
-\item{tol}{Tolerance for declaring \verb{D* = 0}.}
+\item{tol}{Tolerance for declaring \verb{D* = 0} (\code{"generalized"} only).}
 }
 \value{
 An object of class \code{"ndea"}, a list with
 \itemize{
-\item \code{efficiency}: data frame with \code{system}, one column per node, \code{D_star}
-and \code{synergy} (\code{"lossless"} / \code{"lossy"});
-\item \code{standalone}: matrix of stand-alone node efficiencies;
+\item \code{efficiency}: data frame with \code{dmu} and \code{system}; for \code{"generalized"}
+also one column per node, \code{D_star} and \code{synergy}
+(\code{"lossless"} / \code{"lossy"});
+\item \code{standalone}: matrix of stand-alone node efficiencies (\code{"generalized"});
 \item \code{weights}: list (one entry per DMU) of lists (one per node) with the
-multipliers (shadow prices) in original units;
-\item \code{status}: lpSolve status codes.
+multipliers (shadow prices) in original units (\code{"generalized"});
+\item \code{lambda}: list with one matrix per node (rows = evaluated DMUs, columns =
+reference DMUs) (\code{"classical"}, \code{"fixed_intermediate"});
+\item \code{targets}: radial targets of the final inputs and outputs in original
+units (\code{"classical"}, \code{"fixed_intermediate"});
+\item \code{status}: lpSolve status codes (0 = solved).
 }
 }
 \description{
 Efficiency of DMUs whose internal structure is an arbitrary network of
-nodes (serial, parallel or mixed) linked by intermediate products, following
-the generalized network DEA model of the MaxDEA Team (2026).
+nodes (serial, parallel or mixed) linked by intermediate products. The
+network is defined with \code{\link[=network]{network()}} and \code{\link[=node]{node()}}; the \code{model} argument
+selects how the intermediate products are treated.
 }
-\details{
-The computation has two steps for every DMU. First each node is evaluated on
-its own, treating its intermediate inputs as inputs and its intermediate
-outputs as outputs, giving the stand-alone node efficiencies
-\eqn{E^{(t)*}}. Second, a network model couples the nodes through a single
-conservation constraint on the total value of the intermediates and
-measures the \emph{synergy loss} \verb{D*} (zero or negative):
+\section{Models}{
+
 \itemize{
-\item \verb{D* = 0} (\strong{lossless synergy}): the stand-alone node efficiencies can all
-be attained simultaneously. The node efficiencies are unique and the system
-efficiency is \eqn{E^* = \prod_t (E^{(t)*})^{\omega_t}}.
-\item \verb{D* < 0} (\strong{lossy synergy}): the node efficiencies of the network model are
-smaller than the stand-alone ones and are generally \strong{not unique}; the
+\item \code{"generalized"} (default): the generalized network DEA model of the
+MaxDEA Team (2026). Every node is first evaluated on its own, treating its
+intermediate inputs as inputs and its intermediate outputs as outputs
+(stand-alone node efficiencies \eqn{E^{(t)*}}). A network model then
+couples the nodes through a single conservation constraint on the total
+value of the intermediates and measures the \emph{synergy loss} \verb{D*} (zero or
+negative):
+\itemize{
+\item \verb{D* = 0} (\strong{lossless synergy}): the stand-alone node efficiencies can
+all be attained simultaneously. Node efficiencies are unique and the
+system efficiency is \eqn{E^* = \prod_t (E^{(t)*})^{\omega_t}}.
+\item \verb{D* < 0} (\strong{lossy synergy}): the node efficiencies of the network model
+are smaller than the stand-alone ones and generally \strong{not unique}; the
 values reported come from one optimal solution of the linear program. A
 typical cause is a zero weight on an intermediate product.
 }
 
-The weights \eqn{\omega_t} express the role of each node: all 1 (default)
-gives the product of node efficiencies, suited to serial structures;
-\eqn{\omega_t = 1/N} gives the geometric mean, suited to parallel
-structures. They must satisfy \eqn{1 \le \sum_t \omega_t \le N}.
+The node weights \eqn{\omega_t} (\code{omega}) express the role of each node:
+all 1 (default) gives the product of node efficiencies, suited to serial
+structures; \eqn{\omega_t = 1/N} gives the geometric mean, suited to
+parallel structures. They must satisfy \eqn{1 \le \sum_t \omega_t \le N}.
+For a two-node chain this is the two-stage model with \emph{flexible synergy}:
+only the total value of the intermediates must match between the stage that
+produces them and the stage that consumes them.
+\item \code{"classical"}: the classical centralized model with \emph{rigid synergy}
+(Kao and Hwang, 2008; Liang, Cook and Zhu, 2008). Each node has its own
+intensity vector \eqn{\lambda^{(t)}}; the amount of an intermediate
+produced by its producing node must equal the amount used by every
+consuming node (the stages share one price per intermediate in the
+multiplier form; the manual writes "at least" for CRS, the equality
+reproduces the older MaxDEA results under both CRS and VRS). A single radial factor is applied to the final inputs
+(input orientation) or final outputs (output orientation) of all nodes.
+Under variable returns to scale the intensities of every node sum to one.
+The system efficiency is at most the product of the stand-alone node
+efficiencies (CRS) and the decomposition into node efficiencies is
+generally not unique, so only the system efficiency is reported.
+\item \code{"fixed_intermediate"}: network DEA with the intermediates held fixed at
+their observed values (Faere and Grosskopf, 2000, type). Each node has its
+own technology; no node can change the intermediates, so nodes are
+effectively independent and only the final inputs (or outputs) are scaled
+radially. The system score is therefore driven by the nodes that use final
+inputs (input orientation) or produce final outputs (output orientation).
+}
 
-With two nodes (a stage producing intermediates and a stage consuming them)
-this model gives the same results as \code{\link[=ndea_two_stage]{ndea_two_stage()}} with
-\code{synergy = "flexible"}.
+\code{"classical"} and \code{"fixed_intermediate"} reproduce, on simulated data, the
+results of the classical two-stage model and of the "Free Intermediate Type"
+and "Fixed Intermediate Type" network options of an older MaxDEA version
+(input orientation checked, CRS and VRS). The CRS formulation of
+\code{"classical"} is the one in the MaxDEA manual (9.26); its VRS version and
+\code{"fixed_intermediate"} were inferred from the observed results.
 
 Not (yet) provided: reference sets (lambdas) and projections for the
-network model, and models based on full-dimensional efficient facets
+\code{"generalized"} model, and models based on full-dimensional efficient facets
 (FDEF). Data are internally rescaled by column means; scores do not depend on
 measurement units.
 }
+
 \examples{
 d <- ndea_simulate(n = 15, m = 2, k = 1, s = 1, seed = 3)
 dat <- data.frame(d$x, d$z, d$y)
@@ -84,13 +123,24 @@ net <- network(
   node("stage1", inputs = c("x1", "x2"), z_out = "z1"),
   node("stage2", z_in = "z1", outputs = "y1")
 )
-res <- ndea(dat, net, rts = "vrs", orientation = "input")
-res
+ndea(dat, net, rts = "vrs", orientation = "input")
+ndea(dat, net, model = "classical", rts = "crs")
 }
 \references{
+Kao, C. and Hwang, S.-N. (2008). Efficiency decomposition in two-stage data
+envelopment analysis: An application to non-life insurance companies in
+Taiwan. \emph{European Journal of Operational Research}, 185(1), 418-429.
+
+Liang, L., Cook, W. D. and Zhu, J. (2008). DEA models for two-stage processes:
+Game approach and efficiency decomposition. \emph{Naval Research Logistics}, 55(7),
+643-653.
+
+Faere, R. and Grosskopf, S. (2000). Network DEA. \emph{Socio-Economic Planning
+Sciences}, 34(1), 35-49.
+
 MaxDEA Team (2026). Innovative Two-Stage and Generalized Network DEA.
 MaxDEA Software Ltd. (Not peer reviewed.)
 }
 \seealso{
-\code{\link[=node]{node()}}, \code{\link[=network]{network()}}, \code{\link[=ndea_two_stage]{ndea_two_stage()}}
+\code{\link[=node]{node()}}, \code{\link[=network]{network()}}, \code{\link[=ndea_simulate]{ndea_simulate()}}
 }
