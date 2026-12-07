@@ -6,6 +6,8 @@
   Reproduces the published tables.
 * New `model = "additive"`: additive efficiency decomposition of Chen et al. (2009) for any
   network, CRS and VRS, with an optional minimum node weight (`min_share`). Reproduces the published tables.
+* New `model = "leader_follower"`: decentralized (Stackelberg) model of Liang, Cook and
+  Zhu (2008) for any network and order of the nodes (`priority`).
 * New `node_efficiency()`: node efficiencies of the `"classical"` (CRS) and `"additive"`
   models by order of priority, with lower and upper bounds that show whether they are unique.
 * New `ndea_dynamic()`: dynamic network slacks-based measure of Tone and Tsutsui (2010,

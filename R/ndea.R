@@ -31,6 +31,15 @@
 #'   altogether; `min_share` sets a lower limit for the weight of every node.
 #'   Inputs shared by several nodes in unknown proportions are allowed (Chen, Du,
 #'   Sherman and Zhu, 2010); see [network()].
+#' * `"leader_follower"`: the decentralized (Stackelberg) model of Liang, Cook and Zhu
+#'   (2008), applied to any network. The nodes do not cooperate: the first node in
+#'   `priority` gets its highest possible efficiency, the second one the highest
+#'   efficiency that leaves the score of the first unchanged, and so on. Both ends of
+#'   a link use the same non-negative price. For a given order the node scores are
+#'   unique. A score is `NA` if the nodes before it leave the node (almost) no weight,
+#'   which can happen under VRS. The system score is the product of the node scores
+#'   under CRS if the network is a chain without final inputs after the first node or
+#'   final outputs before the last; otherwise it is not defined (`NA`).
 #' * `"sbm"`: the network slacks-based measure of Tone and Tsutsui (2009). Inputs
 #'   and outputs need not change proportionally: the score is built from the
 #'   slacks of every single input and output. Each node has its own intensity
@@ -90,8 +99,8 @@
 #'
 #' @param data Data frame with one row per DMU and one column per variable.
 #' @param network A network created with [network()].
-#' @param model `"classical"`, `"additive"`, `"sbm"`, `"fixed_intermediate"` or
-#'   `"generalized"`; see Models.
+#' @param model `"classical"`, `"additive"`, `"leader_follower"`, `"sbm"`,
+#'   `"fixed_intermediate"` or `"generalized"`; see Models.
 #' @param rts Returns to scale: `"crs"` or `"vrs"`.
 #' @param orientation `"input"`, `"output"` or, for `model = "sbm"` only,
 #'   `"none"` (non-oriented).
@@ -107,18 +116,21 @@
 #' @param min_share Smallest weight of a node in `model = "additive"`, between 0
 #'   (default, no limit) and 1 / number of nodes. Large values can make the model
 #'   infeasible for some DMUs; their scores are `NA`, with a warning.
+#' @param priority Node names in order of priority, the leader first
+#'   (`"leader_follower"` only). Nodes left out follow in network order. Default:
+#'   network order.
 #' @param dmu Optional DMU names. Defaults to the row names of `data`.
 #' @param tol Tolerance for declaring `D* = 0` (`"generalized"` only).
 #'
 #' @return An object of class `"ndea"`, a list with
-#'   * `efficiency`: data frame with `dmu` and `system`; for `"sbm"` and
+#'   * `efficiency`: data frame with `dmu` and `system`; for `"leader_follower"`, `"sbm"` and
 #'     `"generalized"` also one column per node; for `"generalized"` also
 #'     `D_star` and `synergy` (`"lossless"` / `"lossy"`);
 #'   * `standalone`: matrix of stand-alone node efficiencies (`"generalized"`);
 #'   * `weights`: list (one entry per DMU) of lists (one per node) with the
 #'     multipliers (shadow prices) in original units (`"generalized"`);
 #'   * `lambda`: list with one matrix per node (rows = evaluated DMUs, columns =
-#'     reference DMUs) (not for `"additive"` and `"generalized"`);
+#'     reference DMUs) (not for `"additive"`, `"leader_follower"` and `"generalized"`);
 #'   * `targets`: targets of the final inputs `x` and outputs `y` in original
 #'     units, radial for `"classical"` and `"fixed_intermediate"`; for `"sbm"`
 #'     also the projected intermediates `z`;
@@ -167,6 +179,8 @@
 #'        outputs = c("underwriting", "investment"))
 #' )
 #' ndea(taiwan_insurance, net)
+#' # the profit stage leads, the premium stage follows
+#' ndea(taiwan_insurance, net, model = "leader_follower", priority = "profit")
 #'
 #' # three nodes, slacks-based: Tone and Tsutsui (2009), free links
 #' net3 <- network(
@@ -187,10 +201,11 @@
 #' ), model = "sbm", orientation = "none")
 #' @export
 ndea <- function(data, network,
-                 model = c("classical", "additive", "sbm", "fixed_intermediate", "generalized"),
+                 model = c("classical", "additive", "leader_follower", "sbm",
+                           "fixed_intermediate", "generalized"),
                  rts = c("crs", "vrs"), orientation = c("input", "output", "none"),
                  link = NULL, omega = NULL, min_share = 0, dmu = NULL,
-                 tol = 1e-6) {
+                 tol = 1e-6, priority = NULL) {
   model <- match.arg(model)
   rts <- .rts(rts)
   orientation <- .orient(orientation)
@@ -210,6 +225,10 @@ ndea <- function(data, network,
     warning("`omega` is only used by models \"sbm\" and \"generalized\" and is ignored.", call. = FALSE)
     omega <- NULL
   }
+  if (model != "leader_follower" && !is.null(priority)) {
+    warning("`priority` is only used by model \"leader_follower\" and is ignored; ",
+            "see also `node_efficiency()`.", call. = FALSE)
+  }
   if (inherits(network, "ndea_network")) {
     if (length(network$shared) && model != "additive") {
       stop("Shared inputs are only available for model = \"additive\". If the division among the ",
@@ -224,6 +243,8 @@ ndea <- function(data, network,
     .ndea_generalized(p, network, rts, orientation, omega, tol, match.call())
   } else if (model == "additive") {
     .ndea_additive(p, network, rts, orientation, min_share, match.call())
+  } else if (model == "leader_follower") {
+    .ndea_leader(p, network, rts, orientation, priority, match.call())
   } else if (model == "sbm") {
     .ndea_sbm(p, network, rts, orientation, link, omega, match.call())
   } else {
@@ -451,6 +472,7 @@ print.ndea <- function(x, digits = 4, ...) {
   lab <- c(generalized = "Generalized network DEA",
            classical = "Network DEA, classical (rigid synergy)",
            additive = "Network DEA, additive decomposition",
+           leader_follower = "Network DEA, leader-follower",
            sbm = "Network DEA, slacks-based measure",
            fixed_intermediate = "Network DEA, fixed intermediates")[[s$model]]
   cat(lab, " (", toupper(s$rts), ", ", .orient_label(s$orientation),
@@ -460,6 +482,7 @@ print.ndea <- function(x, digits = 4, ...) {
   if (!is.null(s$omega)) {
     cat("Node weights (omega):", paste(format(s$omega, digits = 3), collapse = " "), "\n")
   }
+  if (!is.null(s$priority)) cat("Priority:", paste(s$priority, collapse = " > "), "\n")
   if (s$model == "generalized") {
     cat("Synergy: ", sum(e$synergy == "lossless", na.rm = TRUE), " lossless, ",
         sum(e$synergy == "lossy", na.rm = TRUE), " lossy DMUs\n", sep = "")
@@ -473,6 +496,7 @@ print.ndea <- function(x, digits = 4, ...) {
 summary.ndea <- function(object, ...) {
   e <- object$efficiency
   cols <- intersect(c("system", object$settings$nodes), names(e))
+  cols <- cols[!vapply(e[cols], function(v) all(is.na(v)), logical(1))]
   tab <- t(vapply(cols, function(cn) {
     v <- e[[cn]]
     c(Mean = mean(v, na.rm = TRUE), SD = stats::sd(v, na.rm = TRUE),

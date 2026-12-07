@@ -7,14 +7,16 @@
 ndea(
   data,
   network,
-  model = c("classical", "additive", "sbm", "fixed_intermediate", "generalized"),
+  model = c("classical", "additive", "leader_follower", "sbm", "fixed_intermediate",
+    "generalized"),
   rts = c("crs", "vrs"),
   orientation = c("input", "output", "none"),
   link = NULL,
   omega = NULL,
   min_share = 0,
   dmu = NULL,
-  tol = 1e-06
+  tol = 1e-06,
+  priority = NULL
 )
 }
 \arguments{
@@ -22,8 +24,8 @@ ndea(
 
 \item{network}{A network created with \code{\link[=network]{network()}}.}
 
-\item{model}{\code{"classical"}, \code{"additive"}, \code{"sbm"}, \code{"fixed_intermediate"} or
-\code{"generalized"}; see Models.}
+\item{model}{\code{"classical"}, \code{"additive"}, \code{"leader_follower"}, \code{"sbm"},
+\code{"fixed_intermediate"} or \code{"generalized"}; see Models.}
 
 \item{rts}{Returns to scale: \code{"crs"} or \code{"vrs"}.}
 
@@ -48,18 +50,22 @@ infeasible for some DMUs; their scores are \code{NA}, with a warning.}
 \item{dmu}{Optional DMU names. Defaults to the row names of \code{data}.}
 
 \item{tol}{Tolerance for declaring \verb{D* = 0} (\code{"generalized"} only).}
+
+\item{priority}{Node names in order of priority, the leader first
+(\code{"leader_follower"} only). Nodes left out follow in network order. Default:
+network order.}
 }
 \value{
 An object of class \code{"ndea"}, a list with
 \itemize{
-\item \code{efficiency}: data frame with \code{dmu} and \code{system}; for \code{"sbm"} and
+\item \code{efficiency}: data frame with \code{dmu} and \code{system}; for \code{"leader_follower"}, \code{"sbm"} and
 \code{"generalized"} also one column per node; for \code{"generalized"} also
 \code{D_star} and \code{synergy} (\code{"lossless"} / \code{"lossy"});
 \item \code{standalone}: matrix of stand-alone node efficiencies (\code{"generalized"});
 \item \code{weights}: list (one entry per DMU) of lists (one per node) with the
 multipliers (shadow prices) in original units (\code{"generalized"});
 \item \code{lambda}: list with one matrix per node (rows = evaluated DMUs, columns =
-reference DMUs) (not for \code{"additive"} and \code{"generalized"});
+reference DMUs) (not for \code{"additive"}, \code{"leader_follower"} and \code{"generalized"});
 \item \code{targets}: targets of the final inputs \code{x} and outputs \code{y} in original
 units, radial for \code{"classical"} and \code{"fixed_intermediate"}; for \code{"sbm"}
 also the projected intermediates \code{z};
@@ -103,6 +109,15 @@ a link use the same non-negative price. The optimal weights can ignore a node
 altogether; \code{min_share} sets a lower limit for the weight of every node.
 Inputs shared by several nodes in unknown proportions are allowed (Chen, Du,
 Sherman and Zhu, 2010); see \code{\link[=network]{network()}}.
+\item \code{"leader_follower"}: the decentralized (Stackelberg) model of Liang, Cook and Zhu
+(2008), applied to any network. The nodes do not cooperate: the first node in
+\code{priority} gets its highest possible efficiency, the second one the highest
+efficiency that leaves the score of the first unchanged, and so on. Both ends of
+a link use the same non-negative price. For a given order the node scores are
+unique. A score is \code{NA} if the nodes before it leave the node (almost) no weight,
+which can happen under VRS. The system score is the product of the node scores
+under CRS if the network is a chain without final inputs after the first node or
+final outputs before the last; otherwise it is not defined (\code{NA}).
 \item \code{"sbm"}: the network slacks-based measure of Tone and Tsutsui (2009). Inputs
 and outputs need not change proportionally: the score is built from the
 slacks of every single input and output. Each node has its own intensity
@@ -173,6 +188,8 @@ net <- network(
        outputs = c("underwriting", "investment"))
 )
 ndea(taiwan_insurance, net)
+# the profit stage leads, the premium stage follows
+ndea(taiwan_insurance, net, model = "leader_follower", priority = "profit")
 
 # three nodes, slacks-based: Tone and Tsutsui (2009), free links
 net3 <- network(

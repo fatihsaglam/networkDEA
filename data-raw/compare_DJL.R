@@ -8,7 +8,8 @@
 #   dm.sbm()                     slacks-based measure of a single process  <->
 #                                ndea_dynamic() with one node and one period, and
 #                                ndea(model = "sbm") for nodes without links
-# Not comparable: dm.network.dea() with extra inputs or outputs in a stage maximizes
+#   dm.network.dea(type = "nc")  leader-follower model  <->  ndea(model = "leader_follower")
+# Not comparable: the centralized dm.network.dea() with extra inputs or outputs in a stage maximizes
 # the product of the stage scores by a grid search; dm.dynamic.bc() is a model with
 # budget constraints.
 pkgload::load_all(".", quiet = TRUE)
@@ -102,4 +103,51 @@ for (n in c(50, 100, 200, 400)) {
               sec(ndea(d, net)), sec(dm.network.dea(d[x], zdata = d[z], ydata.s2 = d[y], type = "co")),
               sec(ndea_dynamic(p, node("all", inputs = x, outputs = y), "id", "t", orientation = "none")),
               sec(dm.sbm(d[x], d[y]))))
+}
+
+cat("\n6. Leader-follower model, 20 simulated data sets of 30 DMUs, and taiwan_insurance\n")
+# Two lines of dm.network.dea() (DJL 3.9) matter under VRS. (a) Second stage leads, input
+# orientation: the constraint that keeps the leader's score uses the intercept of stage
+# 1 (id.w.s1) instead of stage 2. (b) DMUs whose follower score is undefined are taken
+# out of `o`, and with it out of the reference set ("for (d in o)"). `fixed` is a copy
+# with (a) and (b) corrected.
+src <- paste(deparse(dm.network.dea, width.cutoff = 500L), collapse = "\n")
+fix <- function(s, from, to, times) {
+  hits <- lengths(regmatches(s, gregexpr(from, s, perl = TRUE)))
+  if (hits != times) stop("DJL has changed: pattern found ", hits, " times: ", from)
+  gsub(from, to, s, perl = TRUE)
+}
+src <- fix(src, "id\\.u\\.s2,\\s+id\\.w\\.s1\\)", "id.u.s2, id.w.s2)", 1)
+src <- fix(src, "for \\(d in o\\)", "for (d in seq_len(n))", 6)
+fixed <- eval(parse(text = src), asNamespace("DJL"))
+lead <- function(f, d, v, rts, o, first) {
+  u <- as.data.frame(lapply(d, function(a) a / mean(a)))
+  r <- f(u[v$x], zdata = u[v$z], ydata.s2 = u[v$y], rts = rts, orientation = o, type = "nc",
+         leader = c("1st", "2nd")[first])
+  E <- cbind(r$eff.s1[, 1], r$eff.s2[, 1])
+  E[abs(E) > 1e29] <- -99 # no solution found by DJL
+  if (o == "o") E <- ifelse(E == -99, E, 1 / E)
+  E
+}
+sets <- c(lapply(1:20, function(s) list(d = two_stage(30, s), v = list(x = x, z = z, y = y))),
+          list(list(d = taiwan_insurance, v = list(x = c("operation", "insurance"), z = c("direct", "reinsurance"),
+                                                   y = c("underwriting", "investment")))))
+for (rts in c("crs", "vrs")) for (o in c("input", "output")) for (first in 1:2) {
+  res <- do.call(rbind, lapply(seq_along(sets), function(i) {
+    d <- sets[[i]]$d; v <- sets[[i]]$v
+    g <- network(node("s1", inputs = v$x, z_out = v$z), node("s2", z_in = v$z, outputs = v$y))
+    E <- as.matrix(ndea(d, g, model = "leader_follower", rts = rts, orientation = o,
+                        priority = paste0("s", first))$efficiency[c("s1", "s2")])
+    q <- lead(dm.network.dea, d, v, rts, substr(o, 1, 1), first); k <- lead(fixed, d, v, rts, substr(o, 1, 1), first)
+    f <- 3 - first
+    data.frame(set = i, dmu = seq_len(nrow(d)), leader = E[, first] - q[, first], ours = E[, f], DJL = q[, f], fixed = k[, f])
+  }))
+  failed <- res$fixed %in% -99
+  res <- res[!failed & !res$DJL %in% -99, ]
+  big <- function(a) max(c(0, abs(a)), na.rm = TRUE)
+  cat(sprintf(paste("%s %-6s stage %d leads | leader: %.1e | follower, DJL: %.1e (%d above 1e-5) | corrected DJL: %.1e (%d)",
+                    "| undefined: ours %d, DJL %d, both %d, of %d | unsolved by DJL: %d\n"), rts, o, first, big(res$leader),
+              big(res$ours - res$DJL), sum(abs(res$ours - res$DJL) > 1e-5, na.rm = TRUE),
+              big(res$ours - res$fixed), sum(abs(res$ours - res$fixed) > 1e-5, na.rm = TRUE),
+              sum(is.na(res$ours)), sum(is.na(res$fixed)), sum(is.na(res$ours) & is.na(res$fixed)), nrow(res), sum(failed)))
 }

@@ -176,8 +176,9 @@ plot.ndea_dynamic <- function(x, dmu = NULL, period = NULL, main = NULL, ...) {
   }
   avg <- function(v) if (all(is.na(v[row]))) NA_real_ else mean(v[row], na.rm = TRUE)
   if (is.null(main)) {
-    main <- paste0(who, if (!is.null(period)) paste0(", ", period), ": system efficiency ",
-                   formatC(avg(eff$system), digits = 3, format = "f"))
+    sys <- avg(eff$system)
+    main <- paste0(who, if (!is.null(period)) paste0(", ", period),
+                   if (!is.na(sys)) paste0(": system efficiency ", formatC(sys, digits = 3, format = "f")))
   }
   has <- all(nodes %in% names(eff))
   plot.ndea_network(network, scores = if (has) vapply(eff[nodes], avg, numeric(1)), main = main, ...)

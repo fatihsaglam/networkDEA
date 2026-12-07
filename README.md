@@ -52,6 +52,7 @@ variable returns to scale.
 |---|---|---|
 | `"classical"` (default) | Centralized radial model (Kao and Hwang, 2008; Liang, Cook and Zhu, 2008): one technology per node; produced intermediates are at least as large as the used ones (`link = "disposable"`, default) or equal to them (`link = "free"`). | input, output |
 | `"additive"` | Additive decomposition (Chen, Cook, Li and Zhu, 2009): system efficiency as a weighted mean of node efficiencies, with an optional minimum weight per node (`min_share`). | input, output |
+| `"leader_follower"` | Decentralized (Stackelberg) model (Liang, Cook and Zhu, 2008): nodes are scored in order of `priority`, each keeping the scores of those before it. | input, output |
 | `"sbm"` | Network slacks-based measure (Tone and Tsutsui, 2009) with free or fixed links and node weights; node scores, slacks and projections. | input, output, none |
 | `"fixed_intermediate"` | Radial model with intermediates held at their observed values (Faere and Grosskopf, 2000, type). | input, output |
 | `"generalized"` | Experimental. Flexible-synergy model (MaxDEA Team, 2026, not peer reviewed): stand-alone node efficiencies, one conservation constraint on the total value of the intermediates, synergy loss `D*`. | input, output |
@@ -118,6 +119,14 @@ Compared with the CRAN package DJL (3.9) on 20 simulated data sets of 30 DMUs
 process (input and output orientation, CRS and VRS), and the slacks-based measure for
 a single node (input, output and non-oriented, CRS and VRS) and for two nodes without
 links (input and output orientation).
+
+`"leader_follower"` was compared with DJL on the same data and `taiwan_insurance`
+(input and output orientation, CRS and VRS, either stage leading). Under CRS the
+differences are below 1e-8. Under VRS they are below 1e-8 for a copy of the DJL function
+in which two lines are corrected (explained in `data-raw/compare_DJL.R`), leaving out
+four cases in which DJL finds no solution; DJL 3.9 itself gives other follower scores for part
+of the DMUs. For more than two nodes, the scores equal those of independently written
+dual programs (CRS).
 
 Not compared with published results or other software: output-oriented and
 non-oriented `"sbm"` with linked nodes, output-oriented VRS `"additive"`, output-oriented
