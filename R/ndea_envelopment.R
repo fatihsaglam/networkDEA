@@ -9,11 +9,11 @@
 #   fixed_intermediate: Zin_t lambda_t <= zin0_t ; Zout_t lambda_t >= zout0_t
 #   classical (rigid synergy, MaxDEA manual 9.26 generalised to networks): for
 #     every intermediate c with producer p and consumer q,
-#       Zc lambda_p - Zc lambda_q = 0
-#     (the manual writes >= for CRS; the equality reproduces MaxDEA's results);
+#       Zc lambda_p - Zc lambda_q = 0   (link = "free")
+#       Zc lambda_p - Zc lambda_q >= 0  (link = "disposable");
 #     an intermediate that is only produced or only consumed inside the network
 #     is held fixed as above.
-.ndea_envelopment <- function(p, network, model, rts, orientation, cl) {
+.ndea_envelopment <- function(p, network, model, rts, orientation, link, cl) {
   nodes <- p$nodes; N <- p$N; n <- p$n; dmu <- p$dmu; sc <- p$sc
   nd_data <- p$nd_data; node_names <- p$node_names
   nv <- 1 + N * n
@@ -73,7 +73,7 @@
         r <- numeric(nv)
         r[col(tp)] <- nd_data[[tp]]$Zout[, cn]
         r[col(tq)] <- r[col(tq)] - nd_data[[tq]]$Zin[, cn]
-        add(matrix(r, nrow = 1), "=", 0)
+        add(matrix(r, nrow = 1), if (link == "disposable") ">=" else "=", 0)
       }
     }
     r <- .solve_lp(if (orientation == "input") "min" else "max",
@@ -99,6 +99,7 @@
   out <- list(efficiency = eff, lambda = lam, targets = list(x = tg_x, y = tg_y),
               status = status, call = cl,
               settings = list(model = model, rts = rts, orientation = orientation,
+                              link = if (model == "classical") link,
                               nodes = node_names),
               network = network)
   class(out) <- "ndea"

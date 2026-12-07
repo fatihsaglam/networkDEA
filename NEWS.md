@@ -4,10 +4,15 @@
   any network, with free or fixed links (`link`), node weights (`omega`), input, output
   and non-oriented versions, node scores, slacks, reference sets and projections.
   Reproduces the published tables.
+* New `model = "additive"`: additive efficiency decomposition of Chen et al. (2009) for any
+  network, CRS and VRS, with an optional minimum node weight (`min_share`). Reproduces the published tables.
+* New `node_efficiency()`: node efficiencies of the `"classical"` (CRS) and `"additive"`
+  models by order of priority, with lower and upper bounds that show whether they are unique.
 * The default model is now `"classical"`; `"generalized"` is marked experimental.
 * Fixed `model = "classical"`: the code required produced intermediates to be *at least*
   the used ones, while the documentation (and the comparison with MaxDEA) uses equality.
-  Scores could differ, mainly under VRS.
+  Scores could differ, mainly under VRS. The inequality, which is the model of Kao and
+  Hwang (2008), is available as `link = "disposable"`.
 * New data sets `taiwan_insurance` (Kao and Hwang, 2008) and `power_companies`
   (Tone and Tsutsui, 2009).
 

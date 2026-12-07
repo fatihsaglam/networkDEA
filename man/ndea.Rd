@@ -7,11 +7,12 @@
 ndea(
   data,
   network,
-  model = c("classical", "sbm", "fixed_intermediate", "generalized"),
+  model = c("classical", "additive", "sbm", "fixed_intermediate", "generalized"),
   rts = c("crs", "vrs"),
   orientation = c("input", "output", "none"),
-  link = c("free", "fixed"),
+  link = c("free", "fixed", "disposable"),
   omega = NULL,
+  min_share = 0,
   dmu = NULL,
   tol = 1e-06
 )
@@ -21,7 +22,7 @@ ndea(
 
 \item{network}{A network created with \code{\link[=network]{network()}}.}
 
-\item{model}{\code{"classical"}, \code{"sbm"}, \code{"fixed_intermediate"} or
+\item{model}{\code{"classical"}, \code{"additive"}, \code{"sbm"}, \code{"fixed_intermediate"} or
 \code{"generalized"}; see Models.}
 
 \item{rts}{Returns to scale: \code{"crs"} or \code{"vrs"}.}
@@ -29,13 +30,19 @@ ndea(
 \item{orientation}{\code{"input"}, \code{"output"} or, for \code{model = "sbm"} only,
 \code{"none"} (non-oriented).}
 
-\item{link}{Treatment of the intermediates in \code{model = "sbm"}: \code{"free"} or
-\code{"fixed"}. Ignored by the other models.}
+\item{link}{Treatment of the intermediates: \code{"free"} (produced and used amounts
+are equal), \code{"fixed"} (observed values are kept; \code{"sbm"} only) or
+\code{"disposable"} (produced amounts are at least the used ones; \code{"classical"}
+only). Not used by the other models.}
 
 \item{omega}{Numeric vector of node weights \eqn{\omega_t} (one per node,
 in the order of the nodes). \code{"sbm"}: non-negative, sum 1, default equal
 weights. \code{"generalized"}: positive, default all 1. Not used by the other
 models.}
+
+\item{min_share}{Smallest weight of a node in \code{model = "additive"}, between 0
+(default, no limit) and 1 / number of nodes. Large values can make the model
+infeasible for some DMUs; their scores are \code{NA}, with a warning.}
 
 \item{dmu}{Optional DMU names. Defaults to the row names of \code{data}.}
 
@@ -51,12 +58,13 @@ An object of class \code{"ndea"}, a list with
 \item \code{weights}: list (one entry per DMU) of lists (one per node) with the
 multipliers (shadow prices) in original units (\code{"generalized"});
 \item \code{lambda}: list with one matrix per node (rows = evaluated DMUs, columns =
-reference DMUs) (all models except \code{"generalized"});
+reference DMUs) (not for \code{"additive"} and \code{"generalized"});
 \item \code{targets}: targets of the final inputs \code{x} and outputs \code{y} in original
 units, radial for \code{"classical"} and \code{"fixed_intermediate"}; for \code{"sbm"}
 also the projected intermediates \code{z};
 \item \code{slacks}: input and output slacks in original units (\code{"sbm"});
-\item \code{status}: lpSolve status codes (0 = solved).
+\item \code{status}: lpSolve status codes (0 = solved);
+\item \code{prep}: the prepared data, used by \code{\link[=node_efficiency]{node_efficiency()}}.
 }
 }
 \description{
@@ -71,15 +79,26 @@ selects how the intermediate products are treated.
 \item \code{"classical"} (default): the classical centralized model with \emph{rigid synergy}
 (Kao and Hwang, 2008; Liang, Cook and Zhu, 2008). Each node has its own
 intensity vector \eqn{\lambda^{(t)}}; the amount of an intermediate
-produced by its producing node must equal the amount used by every
-consuming node (the stages share one price per intermediate in the
-multiplier form; the manual writes "at least" for CRS, the equality
-reproduces the older MaxDEA results under both CRS and VRS). A single radial factor is applied to the final inputs
+produced by its producing node must equal (\code{link = "free"}) or be at least (\code{link = "disposable"}) the
+amount used by every consuming node. In the multiplier form both nodes use
+one common price per intermediate, which may have any sign under \code{"free"} and
+is non-negative, as in Kao and Hwang (2008), under \code{"disposable"}. The two
+often agree, but not always; scores under \code{"disposable"} are never larger.
+\code{"free"} reproduces the results of an older MaxDEA version under CRS and VRS.
+A single radial factor is applied to the final inputs
 (input orientation) or final outputs (output orientation) of all nodes.
 Under variable returns to scale the intensities of every node sum to one.
 The system efficiency is at most the product of the stand-alone node
 efficiencies (CRS) and the decomposition into node efficiencies is
-generally not unique, so only the system efficiency is reported.
+generally not unique, so only the system efficiency is reported; see
+\code{\link[=node_efficiency]{node_efficiency()}} for node scores and their bounds (CRS).
+\item \code{"additive"}: the additive decomposition of Chen, Cook, Li and Zhu (2009),
+applied to any network. The system efficiency is a weighted mean of the node
+efficiencies; the weight of a node is its share of the total weighted inputs,
+intermediates included (input orientation), or of the total weighted outputs
+(output orientation). Unlike the product form it extends to VRS. Both ends of
+a link use the same non-negative price. The optimal weights can ignore a node
+altogether; \code{min_share} sets a lower limit for the weight of every node.
 \item \code{"sbm"}: the network slacks-based measure of Tone and Tsutsui (2009). Inputs
 and outputs need not change proportionally: the score is built from the
 slacks of every single input and output. Each node has its own intensity
@@ -169,6 +188,10 @@ Game approach and efficiency decomposition. \emph{Naval Research Logistics}, 55(
 Faere, R. and Grosskopf, S. (2000). Network DEA. \emph{Socio-Economic Planning
 Sciences}, 34(1), 35-49.
 
+Chen, Y., Cook, W. D., Li, N. and Zhu, J. (2009). Additive efficiency
+decomposition in two-stage DEA. \emph{European Journal of Operational Research},
+196(3), 1170-1176.
+
 Tone, K. and Tsutsui, M. (2009). Network DEA: A slacks-based measure approach.
 \emph{European Journal of Operational Research}, 197(1), 243-252.
 
@@ -176,5 +199,5 @@ MaxDEA Team (2026). Innovative Two-Stage and Generalized Network DEA.
 MaxDEA Software Ltd. (Not peer reviewed.)
 }
 \seealso{
-\code{\link[=node]{node()}}, \code{\link[=network]{network()}}, \link{taiwan_insurance}, \link{power_companies}
+\code{\link[=node_efficiency]{node_efficiency()}}, \code{\link[=node]{node()}}, \code{\link[=network]{network()}}, \link{taiwan_insurance}, \link{power_companies}
 }

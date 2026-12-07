@@ -9,15 +9,26 @@
 #' * `"classical"` (default): the classical centralized model with *rigid synergy*
 #'   (Kao and Hwang, 2008; Liang, Cook and Zhu, 2008). Each node has its own
 #'   intensity vector \eqn{\lambda^{(t)}}; the amount of an intermediate
-#'   produced by its producing node must equal the amount used by every
-#'   consuming node (the stages share one price per intermediate in the
-#'   multiplier form; the manual writes "at least" for CRS, the equality
-#'   reproduces the older MaxDEA results under both CRS and VRS). A single radial factor is applied to the final inputs
+#'   produced by its producing node must equal (`link = "free"`) or be at least (`link = "disposable"`) the
+#'   amount used by every consuming node. In the multiplier form both nodes use
+#'   one common price per intermediate, which may have any sign under `"free"` and
+#'   is non-negative, as in Kao and Hwang (2008), under `"disposable"`. The two
+#'   often agree, but not always; scores under `"disposable"` are never larger.
+#'   `"free"` reproduces the results of an older MaxDEA version under CRS and VRS.
+#'   A single radial factor is applied to the final inputs
 #'   (input orientation) or final outputs (output orientation) of all nodes.
 #'   Under variable returns to scale the intensities of every node sum to one.
 #'   The system efficiency is at most the product of the stand-alone node
 #'   efficiencies (CRS) and the decomposition into node efficiencies is
-#'   generally not unique, so only the system efficiency is reported.
+#'   generally not unique, so only the system efficiency is reported; see
+#'   [node_efficiency()] for node scores and their bounds (CRS).
+#' * `"additive"`: the additive decomposition of Chen, Cook, Li and Zhu (2009),
+#'   applied to any network. The system efficiency is a weighted mean of the node
+#'   efficiencies; the weight of a node is its share of the total weighted inputs,
+#'   intermediates included (input orientation), or of the total weighted outputs
+#'   (output orientation). Unlike the product form it extends to VRS. Both ends of
+#'   a link use the same non-negative price. The optimal weights can ignore a node
+#'   altogether; `min_share` sets a lower limit for the weight of every node.
 #' * `"sbm"`: the network slacks-based measure of Tone and Tsutsui (2009). Inputs
 #'   and outputs need not change proportionally: the score is built from the
 #'   slacks of every single input and output. Each node has its own intensity
@@ -73,17 +84,22 @@
 #'
 #' @param data Data frame with one row per DMU and one column per variable.
 #' @param network A network created with [network()].
-#' @param model `"classical"`, `"sbm"`, `"fixed_intermediate"` or
+#' @param model `"classical"`, `"additive"`, `"sbm"`, `"fixed_intermediate"` or
 #'   `"generalized"`; see Models.
 #' @param rts Returns to scale: `"crs"` or `"vrs"`.
 #' @param orientation `"input"`, `"output"` or, for `model = "sbm"` only,
 #'   `"none"` (non-oriented).
-#' @param link Treatment of the intermediates in `model = "sbm"`: `"free"` or
-#'   `"fixed"`. Ignored by the other models.
+#' @param link Treatment of the intermediates: `"free"` (produced and used amounts
+#'   are equal), `"fixed"` (observed values are kept; `"sbm"` only) or
+#'   `"disposable"` (produced amounts are at least the used ones; `"classical"`
+#'   only). Not used by the other models.
 #' @param omega Numeric vector of node weights \eqn{\omega_t} (one per node,
 #'   in the order of the nodes). `"sbm"`: non-negative, sum 1, default equal
 #'   weights. `"generalized"`: positive, default all 1. Not used by the other
 #'   models.
+#' @param min_share Smallest weight of a node in `model = "additive"`, between 0
+#'   (default, no limit) and 1 / number of nodes. Large values can make the model
+#'   infeasible for some DMUs; their scores are `NA`, with a warning.
 #' @param dmu Optional DMU names. Defaults to the row names of `data`.
 #' @param tol Tolerance for declaring `D* = 0` (`"generalized"` only).
 #'
@@ -95,12 +111,13 @@
 #'   * `weights`: list (one entry per DMU) of lists (one per node) with the
 #'     multipliers (shadow prices) in original units (`"generalized"`);
 #'   * `lambda`: list with one matrix per node (rows = evaluated DMUs, columns =
-#'     reference DMUs) (all models except `"generalized"`);
+#'     reference DMUs) (not for `"additive"` and `"generalized"`);
 #'   * `targets`: targets of the final inputs `x` and outputs `y` in original
 #'     units, radial for `"classical"` and `"fixed_intermediate"`; for `"sbm"`
 #'     also the projected intermediates `z`;
 #'   * `slacks`: input and output slacks in original units (`"sbm"`);
-#'   * `status`: lpSolve status codes (0 = solved).
+#'   * `status`: lpSolve status codes (0 = solved);
+#'   * `prep`: the prepared data, used by [node_efficiency()].
 #'
 #' @references
 #' Kao, C. and Hwang, S.-N. (2008). Efficiency decomposition in two-stage data
@@ -114,13 +131,17 @@
 #' Faere, R. and Grosskopf, S. (2000). Network DEA. *Socio-Economic Planning
 #' Sciences*, 34(1), 35-49.
 #'
+#' Chen, Y., Cook, W. D., Li, N. and Zhu, J. (2009). Additive efficiency
+#' decomposition in two-stage DEA. *European Journal of Operational Research*,
+#' 196(3), 1170-1176.
+#'
 #' Tone, K. and Tsutsui, M. (2009). Network DEA: A slacks-based measure approach.
 #' *European Journal of Operational Research*, 197(1), 243-252.
 #'
 #' MaxDEA Team (2026). Innovative Two-Stage and Generalized Network DEA.
 #' MaxDEA Software Ltd. (Not peer reviewed.)
 #'
-#' @seealso [node()], [network()], [taiwan_insurance], [power_companies]
+#' @seealso [node_efficiency()], [node()], [network()], [taiwan_insurance], [power_companies]
 #' @examples
 #' # two-stage process: system efficiencies of Kao and Hwang (2008)
 #' net <- network(
@@ -142,13 +163,20 @@
 #'      omega = c(0.4, 0.2, 0.4))
 #' @export
 ndea <- function(data, network,
-                 model = c("classical", "sbm", "fixed_intermediate", "generalized"),
+                 model = c("classical", "additive", "sbm", "fixed_intermediate", "generalized"),
                  rts = c("crs", "vrs"), orientation = c("input", "output", "none"),
-                 link = c("free", "fixed"), omega = NULL, dmu = NULL, tol = 1e-6) {
+                 link = c("free", "fixed", "disposable"), omega = NULL, min_share = 0, dmu = NULL, tol = 1e-6) {
   model <- match.arg(model)
   rts <- .rts(rts)
   orientation <- .orient(orientation)
   link <- match.arg(link)
+  if (link == "fixed" && model == "classical") {
+    stop("link = \"fixed\" is not available for model = \"classical\"; ",
+         "use model = \"fixed_intermediate\".", call. = FALSE)
+  }
+  if (link == "disposable" && model == "sbm") {
+    stop("link = \"disposable\" is not available for model = \"sbm\".", call. = FALSE)
+  }
   if (orientation == "none" && model != "sbm") {
     stop("orientation = \"none\" is only available for model = \"sbm\".", call. = FALSE)
   }
@@ -157,13 +185,17 @@ ndea <- function(data, network,
     omega <- NULL
   }
   p <- .ndea_prep(data, network, dmu)
-  if (model == "generalized") {
+  out <- if (model == "generalized") {
     .ndea_generalized(p, network, rts, orientation, omega, tol, match.call())
+  } else if (model == "additive") {
+    .ndea_additive(p, network, rts, orientation, min_share, match.call())
   } else if (model == "sbm") {
     .ndea_sbm(p, network, rts, orientation, link, omega, match.call())
   } else {
-    .ndea_envelopment(p, network, model, rts, orientation, match.call())
+    .ndea_envelopment(p, network, model, rts, orientation, link, match.call())
   }
+  out$prep <- p
+  out
 }
 
 # Common data preparation: validation, scaling, per-node data matrices.
@@ -378,6 +410,7 @@ print.ndea <- function(x, digits = 4, ...) {
   s <- x$settings
   lab <- c(generalized = "Generalized network DEA",
            classical = "Network DEA, classical (rigid synergy)",
+           additive = "Network DEA, additive decomposition",
            sbm = "Network DEA, slacks-based measure",
            fixed_intermediate = "Network DEA, fixed intermediates")[[s$model]]
   cat(lab, " (", toupper(s$rts), ", ", .orient_label(s$orientation),

@@ -11,15 +11,15 @@
 #'   \item{insurance}{insurance expenses (input)}
 #'   \item{direct}{direct written premiums (intermediate)}
 #'   \item{reinsurance}{reinsurance premiums (intermediate)}
-#'   \item{underwriting}{underwriting profit (output); the value 0.1 of AXA is
-#'     the one printed in the reprint used here}
+#'   \item{underwriting}{underwriting profit (output)}
 #'   \item{investment}{investment profit (output)}
 #' }
 #' @source Kao, C. and Hwang, S.-N. (2008). Efficiency decomposition in two-stage
 #' data envelopment analysis: An application to non-life insurance companies in
 #' Taiwan. *European Journal of Operational Research*, 185(1), 418-429. Values
-#' taken from the reprint in Erturan, M. B. (2025), *MethodsX*,
-#' \doi{10.1016/j.mex.2025.103758}.
+#' taken from the reprints in Chen, Y., Cook, W. D., Li, N. and Zhu, J. (2009),
+#' *European Journal of Operational Research*, 196(3), 1170-1176, Table 1, and
+#' Erturan, M. B. (2025), *MethodsX*, \doi{10.1016/j.mex.2025.103758}.
 "taiwan_insurance"
 
 #' Vertically Integrated Electric Power Companies

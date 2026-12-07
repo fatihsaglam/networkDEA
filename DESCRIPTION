@@ -9,7 +9,9 @@ Description: Efficiency measurement with network data envelopment analysis
     sub-processes (nodes) linked by intermediate products. One
     interface covers arbitrary serial, parallel and mixed networks. Implements
     the classical centralized model (Kao and Hwang, 2008
-    <doi:10.1016/j.ejor.2006.11.041>; Liang, Cook and Zhu, 2008), the network
+    <doi:10.1016/j.ejor.2006.11.041>; Liang, Cook and Zhu, 2008), the additive
+    decomposition (Chen, Cook, Li and Zhu, 2009
+    <doi:10.1016/j.ejor.2008.05.011>), bounds for node efficiencies, the network
     slacks-based measure (Tone and Tsutsui, 2009
     <doi:10.1016/j.ejor.2008.05.027>), a model with fixed intermediates (Faere
     and Grosskopf, 2000) and an experimental flexible-synergy model, under
