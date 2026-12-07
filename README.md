@@ -113,8 +113,14 @@ Table numbers refer to the working paper version (GRIPS Discussion Paper 07-08).
 version on simulated data (30 DMUs; input orientation, CRS and VRS; two-stage
 process for `"classical"`, three-node chain for both): differences below 1e-6.
 
+Compared with the CRAN package DJL (3.9) on 20 simulated data sets of 30 DMUs
+(`data-raw/compare_DJL.R`), with differences below 1e-8: `"classical"` for a two-stage
+process (input and output orientation, CRS and VRS), and the slacks-based measure for
+a single node (input, output and non-oriented, CRS and VRS) and for two nodes without
+links (input and output orientation).
+
 Not compared with published results or other software: output-oriented and
-non-oriented `"sbm"`, output-oriented VRS `"additive"`, output-oriented VRS `"classical"`, output-oriented
+non-oriented `"sbm"` with linked nodes, output-oriented VRS `"additive"`, output-oriented
 `"fixed_intermediate"`, and `"generalized"`. These are tested against
 independent linear programs or against properties the models must satisfy.
 
@@ -122,7 +128,8 @@ Undesirable outputs have not been compared with published results. The system sc
 equal those of an independently written linear program (all orientations, CRS and
 VRS, free and fixed links).
 
-`ndea_dynamic()` has not been compared with published results either. Its overall
+`ndea_dynamic()` with several periods has not been compared with published results
+either. Its overall
 scores equal those of an independently written linear program (all orientations,
 CRS and VRS, free and fixed links), and with one period it equals `"sbm"`.
 
