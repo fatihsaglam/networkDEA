@@ -156,6 +156,16 @@ test_that("undesirable outputs: system score equals an independent linear progra
   }
 })
 
+test_that("undesirable outputs: example of Tone (2003), VRS, non-oriented", {
+  # data set Tone2003 of the package deaR; the scores are those of deaR 1.5.4, whose
+  # documentation describes them as a replication of Tone (2003), pp. 10-11
+  d <- data.frame(id = LETTERS[1:9], t = 1, x = 1, yg = c(1, 2, 6, 8, 9, 5, 4, 6, 4),
+                  yb = c(1, 1, 2, 4, 7, 2, 3, 4, 6))
+  r <- ndea_dynamic(d, node("all", inputs = "x", outputs = "yg", bad_outputs = "yb"), "id", "t",
+                    rts = "vrs", orientation = "none")
+  expect_equal(r$efficiency$system, c(2 / 3, 1, 1, 1, 1, 0.909091, 0.705882, 0.8, 0.6), tolerance = 1e-6)
+})
+
 test_that("undesirable outputs: targets, slacks and monotonicity", {
   d <- bad_data(); b <- c("b1", "b2", "b3")
   r <- ndea(d, bad_net(), model = "sbm", rts = "vrs", orientation = "none")

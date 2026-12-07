@@ -124,9 +124,13 @@ non-oriented `"sbm"` with linked nodes, output-oriented VRS `"additive"`, output
 `"fixed_intermediate"`, and `"generalized"`. These are tested against
 independent linear programs or against properties the models must satisfy.
 
-Undesirable outputs have not been compared with published results. The system scores
-equal those of an independently written linear program (all orientations, CRS and
-VRS, free and fixed links).
+Undesirable outputs were compared with the CRAN package deaR (1.5.4,
+`data-raw/compare_deaR.R`), with differences below 1e-8: the example of Tone (2003) as
+replicated by deaR, and 20 simulated data sets of 30 DMUs for a single node (input,
+output and non-oriented, CRS and VRS) and for two nodes without links (input and
+output orientation). With linked nodes there is nothing to compare with; the system
+scores equal those of an independently written linear program (all orientations, CRS
+and VRS, free and fixed links).
 
 `ndea_dynamic()` with several periods has not been compared with published results
 either. Its overall
