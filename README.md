@@ -10,63 +10,60 @@ linked by intermediate products.
 remotes::install_github("fatihsaglam/networkDEA")
 ```
 
-## What is implemented
-
-| Function | Model |
-|---|---|
-| `ndea()` + `network()` + `node()` | Network DEA for any serial/parallel/mixed node structure. `model = "generalized"` (default): stand-alone node efficiencies, synergy loss `D*`, system efficiency `prod(E_t^omega_t)`; `"classical"`: rigid-synergy centralized model (CRS); `"fixed_intermediate"`: intermediates held fixed (Faere-Grosskopf type). CRS/VRS, input/output orientation. |
-| `ndea_simulate()` | Simulated two-stage data for examples and tests. |
-
-Linear programs are solved with `lpSolve`.
-
 ## Example
+
+A network is a set of nodes; an intermediate product links the node that
+produces it (`z_out`) to the node that uses it (`z_in`). The same definition
+works with every model.
 
 ```r
 library(networkDEA)
 
-d <- ndea_simulate(n = 20, seed = 1)
-dat <- data.frame(d$x, d$z, d$y)
-
-# a two-stage process is a two-node network
 net <- network(
-  node("stage1", inputs = c("x1", "x2"), z_out = c("z1", "z2")),
-  node("stage2", z_in = c("z1", "z2"), outputs = c("y1", "y2"))
+  node("generation",   inputs = "labor1", z_out = "link12"),
+  node("transmission", inputs = "labor2", z_in = "link12",
+       outputs = "large", z_out = "link23"),
+  node("distribution", inputs = "labor3", z_in = "link23", outputs = "small")
 )
 
-ndea(dat, net, rts = "vrs", orientation = "input")                  # generalized
-ndea(dat, net, model = "classical", rts = "crs")                    # rigid synergy
-ndea(dat, net, model = "fixed_intermediate", rts = "vrs")           # fixed intermediates
+ndea(power_companies, net)                                   # classical, CRS
+ndea(power_companies, net, model = "sbm", rts = "vrs",       # slacks-based
+     link = "free", omega = c(0.4, 0.2, 0.4))
 ```
 
 ## Models
 
-| `model =` | What it does | Returns to scale |
+All models accept any serial, parallel or mixed network, under constant or
+variable returns to scale.
+
+| `model =` | What it does | Orientation |
 |---|---|---|
-| `"generalized"` (default) | Generalized network DEA (MaxDEA Team, 2026): stand-alone node efficiencies, one conservation constraint on the total value of the intermediates, synergy loss `D*`. With two nodes this is the flexible-synergy two-stage model. | CRS, VRS |
-| `"classical"` | Classical centralized model with rigid synergy (Kao and Hwang, 2008; Liang, Cook and Zhu, 2008) for any network: one technology per node, produced intermediates equal used intermediates. | CRS, VRS |
-| `"fixed_intermediate"` | Intermediates held at their observed values, one technology per node (Faere and Grosskopf, 2000, type). | CRS, VRS |
+| `"classical"` (default) | Centralized radial model (Kao and Hwang, 2008; Liang, Cook and Zhu, 2008): one technology per node, produced intermediates equal used intermediates. | input, output |
+| `"sbm"` | Network slacks-based measure (Tone and Tsutsui, 2009) with free or fixed links and node weights; node scores, slacks and projections. | input, output, none |
+| `"fixed_intermediate"` | Radial model with intermediates held at their observed values (Faere and Grosskopf, 2000, type). | input, output |
+| `"generalized"` | Experimental. Flexible-synergy model (MaxDEA Team, 2026, not peer reviewed): stand-alone node efficiencies, one conservation constraint on the total value of the intermediates, synergy loss `D*`. | input, output |
 
 ## Validation
 
-Results were compared with those of an older MaxDEA version on simulated data
-(30 DMUs, 2 inputs, 2 outputs, 2 intermediates; the data are produced by
-`ndea_simulate()` and the code in the package tests). Maximum absolute difference
-in the system score, input orientation:
+Published results reproduced by the package tests:
 
-| Model | Data | CRS | VRS |
-|---|---|---|---|
-| `"classical"` | two-stage (2 nodes) | < 1e-6 | < 1e-6 |
-| `"classical"` | three-node chain | < 1e-6 | < 1e-6 |
-| `"fixed_intermediate"` | three-node chain | < 1e-6 | < 1e-6 |
+| Model | Source | Agreement |
+|---|---|---|
+| `"classical"`, CRS | Kao and Hwang (2008), 24 insurers, system scores (as reprinted in Erturan, 2025) | all 3 printed decimals |
+| `"sbm"`, VRS, free links | Tone and Tsutsui (2009), Table 4: system and node scores, projected links | all 3 printed decimals |
+| `"sbm"`, VRS, fixed links | Tone and Tsutsui (2009), Table 3: system and node scores | system scores: all 3 printed decimals; two node scores differ by one unit in the third decimal (the printed data are rounded) |
+| `"sbm"`, CRS, free links | Tone and Tsutsui (2009), Tables 5 to 7 | all 3 printed decimals |
 
-Not yet compared with MaxDEA: output-oriented runs, and the `"generalized"`
-model (the flexible-synergy and generalized models of the MaxDEA Team, 2026, are
-not available in that older version). The `"generalized"` model is tested against
-the properties stated in its source (product decomposition of the two-node
-case, node weights, lossless/lossy synergy) and against independent linear
-programs, not against another implementation. Reference sets and targets are
-returned for `"classical"` and `"fixed_intermediate"` only. Treat results with care and
-please report differences.
+Table numbers refer to the working paper version (GRIPS Discussion Paper 07-08).
+
+`"classical"` and `"fixed_intermediate"` were also compared with an older MaxDEA
+version on simulated data (30 DMUs; input orientation, CRS and VRS; two-stage
+process for `"classical"`, three-node chain for both): differences below 1e-6.
+
+Not compared with published results or other software: output-oriented and
+non-oriented `"sbm"`, output-oriented VRS `"classical"`, output-oriented
+`"fixed_intermediate"`, and `"generalized"`. These are tested against
+independent linear programs or against properties the models must satisfy.
 
 ## Sources and attribution
 
@@ -76,6 +73,7 @@ with MaxDEA Software Ltd. and contains no MaxDEA code, text or data.
 * Kao, C. and Hwang, S.-N. (2008), *European Journal of Operational Research* 185(1), 418-429.
 * Liang, L., Cook, W. D. and Zhu, J. (2008), *Naval Research Logistics* 55(7), 643-653.
 * Faere, R. and Grosskopf, S. (2000), *Socio-Economic Planning Sciences* 34(1), 35-49.
+* Tone, K. and Tsutsui, M. (2009), *European Journal of Operational Research* 197(1), 243-252.
 * MaxDEA Team (2026). *Innovative Two-Stage and Generalized Network DEA*. MaxDEA Software Ltd.
   (flexible-synergy two-stage model and generalized network model; not peer reviewed).
 

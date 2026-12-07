@@ -52,7 +52,8 @@ NULL
 }
 
 .rts <- function(rts) match.arg(rts, c("crs", "vrs"))
-.orient <- function(orientation) match.arg(orientation, c("input", "output"))
+.orient <- function(orientation) match.arg(orientation, c("input", "output", "none"))
+.orient_label <- function(o) if (o == "none") "non-oriented" else paste0(o, "-oriented")
 
 .check_status <- function(r, o, what) {
   if (r$status != 0) {

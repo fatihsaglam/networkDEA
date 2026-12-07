@@ -6,7 +6,36 @@
 #' selects how the intermediate products are treated.
 #'
 #' @section Models:
-#' * `"generalized"` (default): the generalized network DEA model of the
+#' * `"classical"` (default): the classical centralized model with *rigid synergy*
+#'   (Kao and Hwang, 2008; Liang, Cook and Zhu, 2008). Each node has its own
+#'   intensity vector \eqn{\lambda^{(t)}}; the amount of an intermediate
+#'   produced by its producing node must equal the amount used by every
+#'   consuming node (the stages share one price per intermediate in the
+#'   multiplier form; the manual writes "at least" for CRS, the equality
+#'   reproduces the older MaxDEA results under both CRS and VRS). A single radial factor is applied to the final inputs
+#'   (input orientation) or final outputs (output orientation) of all nodes.
+#'   Under variable returns to scale the intensities of every node sum to one.
+#'   The system efficiency is at most the product of the stand-alone node
+#'   efficiencies (CRS) and the decomposition into node efficiencies is
+#'   generally not unique, so only the system efficiency is reported.
+#' * `"sbm"`: the network slacks-based measure of Tone and Tsutsui (2009). Inputs
+#'   and outputs need not change proportionally: the score is built from the
+#'   slacks of every single input and output. Each node has its own intensity
+#'   vector. The system score is the weighted arithmetic mean (input
+#'   orientation) or weighted harmonic mean (output orientation) of the node
+#'   scores, with node weights `omega` that sum to one; `orientation = "none"`
+#'   uses input and output slacks together. `link` says how the intermediates
+#'   behave: `"free"` lets them change as long as produced and used amounts are
+#'   equal, `"fixed"` keeps them at their observed values. The system score is
+#'   unique, the node scores are not always. Inputs (outputs) that enter the
+#'   score must be strictly positive.
+#' * `"fixed_intermediate"`: network DEA with the intermediates held fixed at
+#'   their observed values (Faere and Grosskopf, 2000, type). Each node has its
+#'   own technology; no node can change the intermediates, so nodes are
+#'   effectively independent and only the final inputs (or outputs) are scaled
+#'   radially. The system score is therefore driven by the nodes that use final
+#'   inputs (input orientation) or produce final outputs (output orientation).
+#' * `"generalized"`: the generalized network DEA model of the
 #'   MaxDEA Team (2026). Every node is first evaluated on its own, treating its
 #'   intermediate inputs as inputs and its intermediate outputs as outputs
 #'   (stand-alone node efficiencies \eqn{E^{(t)*}}). A network model then
@@ -28,23 +57,7 @@
 #'   For a two-node chain this is the two-stage model with *flexible synergy*:
 #'   only the total value of the intermediates must match between the stage that
 #'   produces them and the stage that consumes them.
-#' * `"classical"`: the classical centralized model with *rigid synergy*
-#'   (Kao and Hwang, 2008; Liang, Cook and Zhu, 2008). Each node has its own
-#'   intensity vector \eqn{\lambda^{(t)}}; the amount of an intermediate
-#'   produced by its producing node must be at least the amount used by every
-#'   consuming node (the two stages share one price per intermediate in the
-#'   multiplier form). A single radial factor is applied to the final inputs
-#'   (input orientation) or final outputs (output orientation) of all nodes.
-#'   Under variable returns to scale the intensities of every node sum to one.
-#'   The system efficiency is at most the product of the stand-alone node
-#'   efficiencies (CRS) and the decomposition into node efficiencies is
-#'   generally not unique, so only the system efficiency is reported.
-#' * `"fixed_intermediate"`: network DEA with the intermediates held fixed at
-#'   their observed values (Faere and Grosskopf, 2000, type). Each node has its
-#'   own technology; no node can change the intermediates, so nodes are
-#'   effectively independent and only the final inputs (or outputs) are scaled
-#'   radially. The system score is therefore driven by the nodes that use final
-#'   inputs (input orientation) or produce final outputs (output orientation).
+#'   This model has not been peer reviewed; treat it as experimental.
 #'
 #' `"classical"` and `"fixed_intermediate"` reproduce, on simulated data, the
 #' results of the classical two-stage model and of the "Free Intermediate Type"
@@ -60,26 +73,33 @@
 #'
 #' @param data Data frame with one row per DMU and one column per variable.
 #' @param network A network created with [network()].
-#' @param model `"generalized"`, `"classical"` or `"fixed_intermediate"`; see
-#'   Models.
+#' @param model `"classical"`, `"sbm"`, `"fixed_intermediate"` or
+#'   `"generalized"`; see Models.
 #' @param rts Returns to scale: `"crs"` or `"vrs"`.
-#' @param orientation `"input"` or `"output"`.
+#' @param orientation `"input"`, `"output"` or, for `model = "sbm"` only,
+#'   `"none"` (non-oriented).
+#' @param link Treatment of the intermediates in `model = "sbm"`: `"free"` or
+#'   `"fixed"`. Ignored by the other models.
 #' @param omega Numeric vector of node weights \eqn{\omega_t} (one per node,
-#'   in the order of the nodes), `"generalized"` model only. Default: all 1.
+#'   in the order of the nodes). `"sbm"`: non-negative, sum 1, default equal
+#'   weights. `"generalized"`: positive, default all 1. Not used by the other
+#'   models.
 #' @param dmu Optional DMU names. Defaults to the row names of `data`.
 #' @param tol Tolerance for declaring `D* = 0` (`"generalized"` only).
 #'
 #' @return An object of class `"ndea"`, a list with
-#'   * `efficiency`: data frame with `dmu` and `system`; for `"generalized"`
-#'     also one column per node, `D_star` and `synergy`
-#'     (`"lossless"` / `"lossy"`);
+#'   * `efficiency`: data frame with `dmu` and `system`; for `"sbm"` and
+#'     `"generalized"` also one column per node; for `"generalized"` also
+#'     `D_star` and `synergy` (`"lossless"` / `"lossy"`);
 #'   * `standalone`: matrix of stand-alone node efficiencies (`"generalized"`);
 #'   * `weights`: list (one entry per DMU) of lists (one per node) with the
 #'     multipliers (shadow prices) in original units (`"generalized"`);
 #'   * `lambda`: list with one matrix per node (rows = evaluated DMUs, columns =
-#'     reference DMUs) (`"classical"`, `"fixed_intermediate"`);
-#'   * `targets`: radial targets of the final inputs and outputs in original
-#'     units (`"classical"`, `"fixed_intermediate"`);
+#'     reference DMUs) (all models except `"generalized"`);
+#'   * `targets`: targets of the final inputs `x` and outputs `y` in original
+#'     units, radial for `"classical"` and `"fixed_intermediate"`; for `"sbm"`
+#'     also the projected intermediates `z`;
+#'   * `slacks`: input and output slacks in original units (`"sbm"`);
 #'   * `status`: lpSolve status codes (0 = solved).
 #'
 #' @references
@@ -94,34 +114,53 @@
 #' Faere, R. and Grosskopf, S. (2000). Network DEA. *Socio-Economic Planning
 #' Sciences*, 34(1), 35-49.
 #'
+#' Tone, K. and Tsutsui, M. (2009). Network DEA: A slacks-based measure approach.
+#' *European Journal of Operational Research*, 197(1), 243-252.
+#'
 #' MaxDEA Team (2026). Innovative Two-Stage and Generalized Network DEA.
 #' MaxDEA Software Ltd. (Not peer reviewed.)
 #'
-#' @seealso [node()], [network()], [ndea_simulate()]
+#' @seealso [node()], [network()], [taiwan_insurance], [power_companies]
 #' @examples
-#' d <- ndea_simulate(n = 15, m = 2, k = 1, s = 1, seed = 3)
-#' dat <- data.frame(d$x, d$z, d$y)
+#' # two-stage process: system efficiencies of Kao and Hwang (2008)
 #' net <- network(
-#'   node("stage1", inputs = c("x1", "x2"), z_out = "z1"),
-#'   node("stage2", z_in = "z1", outputs = "y1")
+#'   node("premium", inputs = c("operation", "insurance"),
+#'        z_out = c("direct", "reinsurance")),
+#'   node("profit", z_in = c("direct", "reinsurance"),
+#'        outputs = c("underwriting", "investment"))
 #' )
-#' ndea(dat, net, rts = "vrs", orientation = "input")
-#' ndea(dat, net, model = "classical", rts = "crs")
+#' ndea(taiwan_insurance, net)
+#'
+#' # three nodes, slacks-based: Tone and Tsutsui (2009), free links
+#' net3 <- network(
+#'   node("generation", inputs = "labor1", z_out = "link12"),
+#'   node("transmission", inputs = "labor2", z_in = "link12",
+#'        outputs = "large", z_out = "link23"),
+#'   node("distribution", inputs = "labor3", z_in = "link23", outputs = "small")
+#' )
+#' ndea(power_companies, net3, model = "sbm", rts = "vrs", link = "free",
+#'      omega = c(0.4, 0.2, 0.4))
 #' @export
 ndea <- function(data, network,
-                 model = c("generalized", "classical", "fixed_intermediate"),
-                 rts = c("crs", "vrs"), orientation = c("input", "output"),
-                 omega = NULL, dmu = NULL, tol = 1e-6) {
+                 model = c("classical", "sbm", "fixed_intermediate", "generalized"),
+                 rts = c("crs", "vrs"), orientation = c("input", "output", "none"),
+                 link = c("free", "fixed"), omega = NULL, dmu = NULL, tol = 1e-6) {
   model <- match.arg(model)
   rts <- .rts(rts)
   orientation <- .orient(orientation)
-  if (model != "generalized" && !is.null(omega)) {
-    warning("`omega` is only used by model = \"generalized\" and is ignored.", call. = FALSE)
+  link <- match.arg(link)
+  if (orientation == "none" && model != "sbm") {
+    stop("orientation = \"none\" is only available for model = \"sbm\".", call. = FALSE)
+  }
+  if (!model %in% c("sbm", "generalized") && !is.null(omega)) {
+    warning("`omega` is only used by models \"sbm\" and \"generalized\" and is ignored.", call. = FALSE)
     omega <- NULL
   }
   p <- .ndea_prep(data, network, dmu)
   if (model == "generalized") {
     .ndea_generalized(p, network, rts, orientation, omega, tol, match.call())
+  } else if (model == "sbm") {
+    .ndea_sbm(p, network, rts, orientation, link, omega, match.call())
   } else {
     .ndea_envelopment(p, network, model, rts, orientation, match.call())
   }
@@ -339,12 +378,16 @@ print.ndea <- function(x, digits = 4, ...) {
   s <- x$settings
   lab <- c(generalized = "Generalized network DEA",
            classical = "Network DEA, classical (rigid synergy)",
+           sbm = "Network DEA, slacks-based measure",
            fixed_intermediate = "Network DEA, fixed intermediates")[[s$model]]
-  cat(lab, " (", toupper(s$rts), ", ", s$orientation, "-oriented), ",
+  cat(lab, " (", toupper(s$rts), ", ", .orient_label(s$orientation),
+      if (!is.null(s$link)) paste0(", ", s$link, " links"), "), ",
       length(s$nodes), " nodes: ", paste(s$nodes, collapse = ", "), "\n", sep = "")
   e <- x$efficiency
-  if (s$model == "generalized") {
+  if (!is.null(s$omega)) {
     cat("Node weights (omega):", paste(format(s$omega, digits = 3), collapse = " "), "\n")
+  }
+  if (s$model == "generalized") {
     cat("Synergy: ", sum(e$synergy == "lossless", na.rm = TRUE), " lossless, ",
         sum(e$synergy == "lossy", na.rm = TRUE), " lossy DMUs\n", sep = "")
   }
@@ -371,8 +414,8 @@ summary.ndea <- function(object, ...) {
 #' @export
 print.summary.ndea <- function(x, digits = 4, ...) {
   s <- x$settings
-  cat("Network DEA, model ", s$model, " (", toupper(s$rts), ", ", s$orientation,
-      "-oriented), ", x$n, " DMUs\n\n", sep = "")
+  cat("Network DEA, model ", s$model, " (", toupper(s$rts), ", ", .orient_label(s$orientation),
+      "), ", x$n, " DMUs\n\n", sep = "")
   print(round(x$table, digits))
   if (!is.null(x$synergy)) {
     cat("\nSynergy:\n")

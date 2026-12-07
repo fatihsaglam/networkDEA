@@ -7,9 +7,10 @@
 ndea(
   data,
   network,
-  model = c("generalized", "classical", "fixed_intermediate"),
+  model = c("classical", "sbm", "fixed_intermediate", "generalized"),
   rts = c("crs", "vrs"),
-  orientation = c("input", "output"),
+  orientation = c("input", "output", "none"),
+  link = c("free", "fixed"),
   omega = NULL,
   dmu = NULL,
   tol = 1e-06
@@ -20,15 +21,21 @@ ndea(
 
 \item{network}{A network created with \code{\link[=network]{network()}}.}
 
-\item{model}{\code{"generalized"}, \code{"classical"} or \code{"fixed_intermediate"}; see
-Models.}
+\item{model}{\code{"classical"}, \code{"sbm"}, \code{"fixed_intermediate"} or
+\code{"generalized"}; see Models.}
 
 \item{rts}{Returns to scale: \code{"crs"} or \code{"vrs"}.}
 
-\item{orientation}{\code{"input"} or \code{"output"}.}
+\item{orientation}{\code{"input"}, \code{"output"} or, for \code{model = "sbm"} only,
+\code{"none"} (non-oriented).}
+
+\item{link}{Treatment of the intermediates in \code{model = "sbm"}: \code{"free"} or
+\code{"fixed"}. Ignored by the other models.}
 
 \item{omega}{Numeric vector of node weights \eqn{\omega_t} (one per node,
-in the order of the nodes), \code{"generalized"} model only. Default: all 1.}
+in the order of the nodes). \code{"sbm"}: non-negative, sum 1, default equal
+weights. \code{"generalized"}: positive, default all 1. Not used by the other
+models.}
 
 \item{dmu}{Optional DMU names. Defaults to the row names of \code{data}.}
 
@@ -37,16 +44,18 @@ in the order of the nodes), \code{"generalized"} model only. Default: all 1.}
 \value{
 An object of class \code{"ndea"}, a list with
 \itemize{
-\item \code{efficiency}: data frame with \code{dmu} and \code{system}; for \code{"generalized"}
-also one column per node, \code{D_star} and \code{synergy}
-(\code{"lossless"} / \code{"lossy"});
+\item \code{efficiency}: data frame with \code{dmu} and \code{system}; for \code{"sbm"} and
+\code{"generalized"} also one column per node; for \code{"generalized"} also
+\code{D_star} and \code{synergy} (\code{"lossless"} / \code{"lossy"});
 \item \code{standalone}: matrix of stand-alone node efficiencies (\code{"generalized"});
 \item \code{weights}: list (one entry per DMU) of lists (one per node) with the
 multipliers (shadow prices) in original units (\code{"generalized"});
 \item \code{lambda}: list with one matrix per node (rows = evaluated DMUs, columns =
-reference DMUs) (\code{"classical"}, \code{"fixed_intermediate"});
-\item \code{targets}: radial targets of the final inputs and outputs in original
-units (\code{"classical"}, \code{"fixed_intermediate"});
+reference DMUs) (all models except \code{"generalized"});
+\item \code{targets}: targets of the final inputs \code{x} and outputs \code{y} in original
+units, radial for \code{"classical"} and \code{"fixed_intermediate"}; for \code{"sbm"}
+also the projected intermediates \code{z};
+\item \code{slacks}: input and output slacks in original units (\code{"sbm"});
 \item \code{status}: lpSolve status codes (0 = solved).
 }
 }
@@ -59,7 +68,36 @@ selects how the intermediate products are treated.
 \section{Models}{
 
 \itemize{
-\item \code{"generalized"} (default): the generalized network DEA model of the
+\item \code{"classical"} (default): the classical centralized model with \emph{rigid synergy}
+(Kao and Hwang, 2008; Liang, Cook and Zhu, 2008). Each node has its own
+intensity vector \eqn{\lambda^{(t)}}; the amount of an intermediate
+produced by its producing node must equal the amount used by every
+consuming node (the stages share one price per intermediate in the
+multiplier form; the manual writes "at least" for CRS, the equality
+reproduces the older MaxDEA results under both CRS and VRS). A single radial factor is applied to the final inputs
+(input orientation) or final outputs (output orientation) of all nodes.
+Under variable returns to scale the intensities of every node sum to one.
+The system efficiency is at most the product of the stand-alone node
+efficiencies (CRS) and the decomposition into node efficiencies is
+generally not unique, so only the system efficiency is reported.
+\item \code{"sbm"}: the network slacks-based measure of Tone and Tsutsui (2009). Inputs
+and outputs need not change proportionally: the score is built from the
+slacks of every single input and output. Each node has its own intensity
+vector. The system score is the weighted arithmetic mean (input
+orientation) or weighted harmonic mean (output orientation) of the node
+scores, with node weights \code{omega} that sum to one; \code{orientation = "none"}
+uses input and output slacks together. \code{link} says how the intermediates
+behave: \code{"free"} lets them change as long as produced and used amounts are
+equal, \code{"fixed"} keeps them at their observed values. The system score is
+unique, the node scores are not always. Inputs (outputs) that enter the
+score must be strictly positive.
+\item \code{"fixed_intermediate"}: network DEA with the intermediates held fixed at
+their observed values (Faere and Grosskopf, 2000, type). Each node has its
+own technology; no node can change the intermediates, so nodes are
+effectively independent and only the final inputs (or outputs) are scaled
+radially. The system score is therefore driven by the nodes that use final
+inputs (input orientation) or produce final outputs (output orientation).
+\item \code{"generalized"}: the generalized network DEA model of the
 MaxDEA Team (2026). Every node is first evaluated on its own, treating its
 intermediate inputs as inputs and its intermediate outputs as outputs
 (stand-alone node efficiencies \eqn{E^{(t)*}}). A network model then
@@ -83,24 +121,7 @@ parallel structures. They must satisfy \eqn{1 \le \sum_t \omega_t \le N}.
 For a two-node chain this is the two-stage model with \emph{flexible synergy}:
 only the total value of the intermediates must match between the stage that
 produces them and the stage that consumes them.
-\item \code{"classical"}: the classical centralized model with \emph{rigid synergy}
-(Kao and Hwang, 2008; Liang, Cook and Zhu, 2008). Each node has its own
-intensity vector \eqn{\lambda^{(t)}}; the amount of an intermediate
-produced by its producing node must equal the amount used by every
-consuming node (the stages share one price per intermediate in the
-multiplier form; the manual writes "at least" for CRS, the equality
-reproduces the older MaxDEA results under both CRS and VRS). A single radial factor is applied to the final inputs
-(input orientation) or final outputs (output orientation) of all nodes.
-Under variable returns to scale the intensities of every node sum to one.
-The system efficiency is at most the product of the stand-alone node
-efficiencies (CRS) and the decomposition into node efficiencies is
-generally not unique, so only the system efficiency is reported.
-\item \code{"fixed_intermediate"}: network DEA with the intermediates held fixed at
-their observed values (Faere and Grosskopf, 2000, type). Each node has its
-own technology; no node can change the intermediates, so nodes are
-effectively independent and only the final inputs (or outputs) are scaled
-radially. The system score is therefore driven by the nodes that use final
-inputs (input orientation) or produce final outputs (output orientation).
+This model has not been peer reviewed; treat it as experimental.
 }
 
 \code{"classical"} and \code{"fixed_intermediate"} reproduce, on simulated data, the
@@ -117,14 +138,24 @@ measurement units.
 }
 
 \examples{
-d <- ndea_simulate(n = 15, m = 2, k = 1, s = 1, seed = 3)
-dat <- data.frame(d$x, d$z, d$y)
+# two-stage process: system efficiencies of Kao and Hwang (2008)
 net <- network(
-  node("stage1", inputs = c("x1", "x2"), z_out = "z1"),
-  node("stage2", z_in = "z1", outputs = "y1")
+  node("premium", inputs = c("operation", "insurance"),
+       z_out = c("direct", "reinsurance")),
+  node("profit", z_in = c("direct", "reinsurance"),
+       outputs = c("underwriting", "investment"))
 )
-ndea(dat, net, rts = "vrs", orientation = "input")
-ndea(dat, net, model = "classical", rts = "crs")
+ndea(taiwan_insurance, net)
+
+# three nodes, slacks-based: Tone and Tsutsui (2009), free links
+net3 <- network(
+  node("generation", inputs = "labor1", z_out = "link12"),
+  node("transmission", inputs = "labor2", z_in = "link12",
+       outputs = "large", z_out = "link23"),
+  node("distribution", inputs = "labor3", z_in = "link23", outputs = "small")
+)
+ndea(power_companies, net3, model = "sbm", rts = "vrs", link = "free",
+     omega = c(0.4, 0.2, 0.4))
 }
 \references{
 Kao, C. and Hwang, S.-N. (2008). Efficiency decomposition in two-stage data
@@ -138,9 +169,12 @@ Game approach and efficiency decomposition. \emph{Naval Research Logistics}, 55(
 Faere, R. and Grosskopf, S. (2000). Network DEA. \emph{Socio-Economic Planning
 Sciences}, 34(1), 35-49.
 
+Tone, K. and Tsutsui, M. (2009). Network DEA: A slacks-based measure approach.
+\emph{European Journal of Operational Research}, 197(1), 243-252.
+
 MaxDEA Team (2026). Innovative Two-Stage and Generalized Network DEA.
 MaxDEA Software Ltd. (Not peer reviewed.)
 }
 \seealso{
-\code{\link[=node]{node()}}, \code{\link[=network]{network()}}, \code{\link[=ndea_simulate]{ndea_simulate()}}
+\code{\link[=node]{node()}}, \code{\link[=network]{network()}}, \link{taiwan_insurance}, \link{power_companies}
 }

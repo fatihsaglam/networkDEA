@@ -1,5 +1,16 @@
 # networkDEA (development)
 
+* New `model = "sbm"`: network slacks-based measure of Tone and Tsutsui (2009) for
+  any network, with free or fixed links (`link`), node weights (`omega`), input, output
+  and non-oriented versions, node scores, slacks, reference sets and projections.
+  Reproduces the published tables.
+* The default model is now `"classical"`; `"generalized"` is marked experimental.
+* Fixed `model = "classical"`: the code required produced intermediates to be *at least*
+  the used ones, while the documentation (and the comparison with MaxDEA) uses equality.
+  Scores could differ, mainly under VRS.
+* New data sets `taiwan_insurance` (Kao and Hwang, 2008) and `power_companies`
+  (Tone and Tsutsui, 2009).
+
 * Single entry point: `ndea(data, network, model = c("generalized", "classical",
   "fixed_intermediate"), ...)`. Two-stage models are two-node networks.
 * `model = "classical"`: classical centralized model with rigid synergy (Kao-Hwang),

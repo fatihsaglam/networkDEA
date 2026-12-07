@@ -10,7 +10,7 @@ test_that("two-node generalized model: product of stand-alone stage scores, loss
   sc <- function(M) sweep(as.matrix(M), 2, colMeans(as.matrix(M)), "/")
   X <- sc(m$d$x); Z <- sc(m$d$z); Y <- sc(m$d$y)
   for (rts in c("crs", "vrs")) for (ori in c("input", "output")) {
-    g <- ndea(m$dat, m$net, rts = rts, orientation = ori)
+    g <- ndea(m$dat, m$net, rts = rts, orientation = ori, model = "generalized")
     e1 <- vapply(1:25, function(o) radial_env(X, Z, o, rts, ori), numeric(1))
     e2 <- vapply(1:25, function(o) radial_env(Z, Y, o, rts, ori), numeric(1))
     expect_true(all(g$status == 0))
@@ -45,16 +45,16 @@ test_that("serial three-node network: product form and node weights", {
   net <- network(node("A", inputs = c("x1", "x2"), z_out = "za"),
                  node("B", z_in = "za", z_out = "zb"),
                  node("C", z_in = "zb", outputs = c("y1", "y2")))
-  g <- ndea(dat, net, rts = "vrs", orientation = "input")
+  g <- ndea(dat, net, rts = "vrs", orientation = "input", model = "generalized")
   e <- g$efficiency
   expect_equal(e$system, e$A * e$B * e$C, tolerance = 1e-9)
-  g2 <- ndea(dat, net, rts = "vrs", orientation = "input", omega = rep(1 / 3, 3))
+  g2 <- ndea(dat, net, rts = "vrs", orientation = "input", omega = rep(1 / 3, 3), model = "generalized")
   expect_equal(g2$efficiency$system, (e$A * e$B * e$C)^(1 / 3), tolerance = 1e-9)
   # node order does not matter
   net2 <- network(node("C", z_in = "zb", outputs = c("y1", "y2")),
                   node("A", inputs = c("x1", "x2"), z_out = "za"),
                   node("B", z_in = "za", z_out = "zb"))
-  g3 <- ndea(dat, net2, rts = "vrs", orientation = "input")
+  g3 <- ndea(dat, net2, rts = "vrs", orientation = "input", model = "generalized")
   expect_equal(g3$efficiency$system, e$system, tolerance = 1e-8)
 })
 
@@ -68,7 +68,7 @@ test_that("lossy synergy is detected, bounded by stand-alone efficiencies", {
   net <- network(node("A", inputs = "x1", outputs = "yA", z_out = "za"),
                  node("B", inputs = "x2", z_in = "za", outputs = "y1"))
   for (rts in c("crs", "vrs")) for (ori in c("input", "output")) {
-    g <- ndea(dat, net, rts = rts, orientation = ori)
+    g <- ndea(dat, net, rts = rts, orientation = ori, model = "generalized")
     e <- g$efficiency
     expect_true(all(g$status == 0))
     expect_true(any(e$synergy == "lossy"))
@@ -87,14 +87,14 @@ test_that("scores are invariant to measurement units", {
   dat2 <- m$dat
   dat2$x1 <- dat2$x1 * 1e3; dat2$z2 <- dat2$z2 * 1e-3; dat2$y2 <- dat2$y2 * 55
   for (rts in c("crs", "vrs")) {
-    a <- ndea(m$dat, m$net, rts = rts); b <- ndea(dat2, m$net, rts = rts)
+    a <- ndea(m$dat, m$net, rts = rts, model = "generalized"); b <- ndea(dat2, m$net, rts = rts, model = "generalized")
     expect_equal(a$efficiency$system, b$efficiency$system, tolerance = 1e-6)
   }
 })
 
 test_that("weights in original units satisfy the node normalisation", {
   m <- make_twostage(4)
-  g <- ndea(m$dat, m$net, rts = "crs", orientation = "input")
+  g <- ndea(m$dat, m$net, rts = "crs", orientation = "input", model = "generalized")
   w <- g$weights[[2]]
   expect_gte(sum(w$s1$v * unlist(m$dat[2, c("x1", "x2")])), 1 - 1e-7)
   expect_gte(sum(w$s2$w_in * unlist(m$dat[2, c("z1", "z2")])), 1 - 1e-7)
@@ -111,15 +111,15 @@ test_that("network and node validation", {
   net <- network(a, b)
   expect_output(print(net), "Network with 2 nodes")
   dat <- data.frame(x = 1:5 + 1, z = 1:5 + 2, y = 1:5 + 3)
-  expect_error(ndea(dat[, c("x", "z")], net), "not found")
-  expect_error(ndea(dat, net, omega = c(1, 5)), "omega")
-  expect_error(ndea(dat, net, omega = c(0.2, 0.2)), "sum")
-  expect_error(ndea(dat, "net"), "network")
+  expect_error(ndea(dat[, c("x", "z")], net, model = "generalized"), "not found")
+  expect_error(ndea(dat, net, omega = c(1, 5), model = "generalized"), "omega")
+  expect_error(ndea(dat, net, omega = c(0.2, 0.2), model = "generalized"), "sum")
+  expect_error(ndea(dat, "net", model = "generalized"), "network")
 })
 
 test_that("methods work", {
   m <- make_twostage()
-  g <- ndea(m$dat, m$net)
+  g <- ndea(m$dat, m$net, model = "generalized")
   expect_output(print(g), "Generalized network DEA")
   expect_output(print(summary(g)), "Synergy")
   expect_s3_class(as.data.frame(g), "data.frame")

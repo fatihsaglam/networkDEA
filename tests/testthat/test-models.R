@@ -23,7 +23,7 @@ test_that("hand-computed example (MaxDEA manual 9.1.5 setup) for all models", {
   dat <- data.frame(x = c(100, 100), z = c(100, 10), y = c(100, 9))
   net <- network(node("s1", inputs = "x", z_out = "z"), node("s2", z_in = "z", outputs = "y"))
   for (ori in c("input", "output")) {
-    g <- ndea(dat, net, orientation = ori)
+    g <- ndea(dat, net, orientation = ori, model = "generalized")
     expect_equal(g$efficiency$system, c(1, 0.09), tolerance = 1e-8)
     expect_equal(g$efficiency$s1, c(1, 0.1), tolerance = 1e-8)
     expect_equal(g$efficiency$s2, c(1, 0.9), tolerance = 1e-8)
@@ -62,7 +62,7 @@ test_that("classical (rigid) is bounded by the generalized model and the stage p
   dat <- data.frame(d$x, d$z, d$y)
   net <- network(node("s1", inputs = colnames(d$x), z_out = colnames(d$z)),
                  node("s2", z_in = colnames(d$z), outputs = colnames(d$y)))
-  g <- ndea(dat, net, rts = "crs")$efficiency
+  g <- ndea(dat, net, rts = "crs", model = "generalized")$efficiency
   r <- ndea(dat, net, model = "classical", rts = "crs")$efficiency
   expect_true(all(r$system <= g$system + 1e-7))
   expect_true(all(r$system <= g$s1 * g$s2 + 1e-7))
@@ -72,7 +72,7 @@ test_that("classical (rigid) is bounded by the generalized model and the stage p
 test_that("classical model works on a three-node chain and generalizes the two-node LP", {
   dat <- make_three()
   r <- ndea(dat, three_node(), model = "classical", rts = "crs")$efficiency$system
-  g <- ndea(dat, three_node(), rts = "crs")$efficiency
+  g <- ndea(dat, three_node(), rts = "crs", model = "generalized")$efficiency
   expect_true(all(r <= g$system + 1e-7))
   expect_true(all(r > 0 & r <= 1 + 1e-8))
 })
@@ -81,7 +81,7 @@ test_that("fixed_intermediate: input orientation equals the first node's own sco
   dat <- make_three()
   for (rts in c("crs", "vrs")) {
     f <- ndea(dat, three_node(), model = "fixed_intermediate", rts = rts, orientation = "input")
-    a <- ndea(dat, three_node(), rts = rts, orientation = "input")$efficiency$A
+    a <- ndea(dat, three_node(), rts = rts, orientation = "input", model = "generalized")$efficiency$A
     expect_equal(f$efficiency$system, a, tolerance = 1e-6)
   }
 })

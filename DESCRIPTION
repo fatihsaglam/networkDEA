@@ -6,18 +6,21 @@ Authors@R: person("Fatih", "Sağlam", role = c("aut", "cre"),
     email = "saglamf89@gmail.com")
 Description: Efficiency measurement with network data envelopment analysis
     (DEA), where each decision making unit is opened up into connected
-    sub-processes (nodes) linked by intermediate products. Implements
-    two-stage network DEA with the classical centralized model (Kao and Hwang,
-    2008; Liang, Cook and Zhu, 2008) and the flexible-synergy model of the
-    MaxDEA Team (2026), under constant and variable returns to scale with input
-    or output orientation, and a generalized network DEA model for arbitrary
-    serial and parallel node structures (MaxDEA Team, 2026). Linear programs
-    are solved with 'lpSolve'. This is an independent implementation of
-    published methods and is not affiliated with MaxDEA Software Ltd.
+    sub-processes (nodes) linked by intermediate products. One
+    interface covers arbitrary serial, parallel and mixed networks. Implements
+    the classical centralized model (Kao and Hwang, 2008
+    <doi:10.1016/j.ejor.2006.11.041>; Liang, Cook and Zhu, 2008), the network
+    slacks-based measure (Tone and Tsutsui, 2009
+    <doi:10.1016/j.ejor.2008.05.027>), a model with fixed intermediates (Faere
+    and Grosskopf, 2000) and an experimental flexible-synergy model, under
+    constant and variable returns to scale. Linear programs are solved with
+    'lpSolve'.
 URL: https://github.com/fatihsaglam/networkDEA
 BugReports: https://github.com/fatihsaglam/networkDEA/issues
 License: MIT + file LICENSE
 Encoding: UTF-8
+LazyData: true
+Depends: R (>= 4.1.0)
 Imports: lpSolve, stats
 Suggests: testthat (>= 3.0.0)
 Config/testthat/edition: 3

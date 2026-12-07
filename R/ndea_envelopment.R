@@ -9,7 +9,8 @@
 #   fixed_intermediate: Zin_t lambda_t <= zin0_t ; Zout_t lambda_t >= zout0_t
 #   classical (rigid synergy, MaxDEA manual 9.26 generalised to networks): for
 #     every intermediate c with producer p and consumer q,
-#       Zc lambda_p - Zc lambda_q >= 0 ;
+#       Zc lambda_p - Zc lambda_q = 0
+#     (the manual writes >= for CRS; the equality reproduces MaxDEA's results);
 #     an intermediate that is only produced or only consumed inside the network
 #     is held fixed as above.
 .ndea_envelopment <- function(p, network, model, rts, orientation, cl) {
@@ -72,7 +73,7 @@
         r <- numeric(nv)
         r[col(tp)] <- nd_data[[tp]]$Zout[, cn]
         r[col(tq)] <- r[col(tq)] - nd_data[[tq]]$Zin[, cn]
-        add(matrix(r, nrow = 1), ">=", 0)
+        add(matrix(r, nrow = 1), "=", 0)
       }
     }
     r <- .solve_lp(if (orientation == "input") "min" else "max",
