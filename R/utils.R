@@ -5,7 +5,12 @@ NULL
 # Solve a linear program with lpSolve.
 # lpSolve restricts all variables to be non-negative, so variables listed in
 # `free` are split into a positive and a negative part and merged afterwards.
-.solve_lp <- function(direction, obj, A, dir, rhs, free = integer(0)) {
+#
+# lpSolve sometimes reports success for a solution that violates the constraints,
+# or a numerical failure for a program that another scaling solves. Solutions are
+# therefore checked, and the program is solved again with other scalings if needed.
+# With `duals = TRUE` the result has `dual`, one value per constraint.
+.solve_lp <- function(direction, obj, A, dir, rhs, free = integer(0), duals = FALSE) {
   nv <- length(obj)
   A <- as.matrix(A)
   if (length(free)) {
@@ -15,15 +20,31 @@ NULL
     A2 <- A
     obj2 <- obj
   }
-  res <- lpSolve::lp(direction, obj2, A2, dir, rhs)
-  if (res$status != 0) {
-    return(list(status = res$status, objval = NA_real_,
+  first <- NULL; res <- NULL; best <- Inf
+  for (scale in c(196, 128, 4, 1)) {
+    z <- lpSolve::lp(direction, obj2, A2, dir, rhs, scale = scale, compute.sens = as.integer(duals))
+    if (is.null(first)) first <- z$status
+    if (z$status != 0) next
+    v <- .violation(A2, dir, rhs, z$solution)
+    if (v < best) { res <- z; best <- v }
+    if (best <= 1e-9) break
+  }
+  if (best > 1e-6) { # 5 = numerical failure
+    return(list(status = if (first != 0) first else 5L, objval = NA_real_,
                 solution = rep(NA_real_, nv)))
   }
   sol <- res$solution
   x <- sol[seq_len(nv)]
   if (length(free)) x[free] <- x[free] - sol[nv + seq_along(free)]
-  list(status = 0L, objval = res$objval, solution = x)
+  list(status = 0L, objval = res$objval, solution = x,
+       dual = if (duals) res$duals[seq_len(nrow(A))])
+}
+
+# Largest constraint violation of x, relative to the size of the terms in the row.
+.violation <- function(A, dir, rhs, x) {
+  d <- drop(A %*% x) - rhs
+  v <- ifelse(dir %in% c("=", "=="), abs(d), ifelse(dir %in% c("<=", "<"), d, -d))
+  max(0, v / pmax(1, drop(abs(A) %*% abs(x)), abs(rhs)))
 }
 
 .prep_matrix <- function(x, name) {

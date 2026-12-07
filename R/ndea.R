@@ -142,7 +142,7 @@
 #' MaxDEA Team (2026). Innovative Two-Stage and Generalized Network DEA.
 #' MaxDEA Software Ltd. (Not peer reviewed.)
 #'
-#' @seealso [node_efficiency()], [node()], [network()], [taiwan_insurance], [power_companies]
+#' @seealso [node_efficiency()], [ndea_dynamic()], [node()], [network()], [taiwan_insurance], [power_companies]
 #' @examples
 #' # two-stage process: system efficiencies of Kao and Hwang (2008)
 #' net <- network(
@@ -207,6 +207,9 @@ ndea <- function(data, network,
     stop("`network` must be created with `network()`.", call. = FALSE)
   }
   nodes <- network$nodes
+  if (any(lengths(lapply(nodes, `[[`, "carry")) > 0)) {
+    stop("The network has carry-overs between periods; use `ndea_dynamic()`.", call. = FALSE)
+  }
   data <- as.data.frame(data)
   vars <- unique(unlist(lapply(nodes, function(nd) c(nd$inputs, nd$outputs, nd$z_in, nd$z_out))))
   miss <- setdiff(vars, names(data))

@@ -8,6 +8,9 @@
   network, CRS and VRS, with an optional minimum node weight (`min_share`). Reproduces the published tables.
 * New `node_efficiency()`: node efficiencies of the `"classical"` (CRS) and `"additive"`
   models by order of priority, with lower and upper bounds that show whether they are unique.
+* New `ndea_dynamic()`: dynamic network slacks-based measure of Tone and Tsutsui (2010,
+  2014) for panel data. Carry-overs (good, bad, free, fixed) are declared with the new
+  `carry` argument of `node()`.
 * The default model is now `"classical"`; `"generalized"` is marked experimental.
 * `model = "classical"` has two versions. `link = "disposable"` (default): produced
   intermediates are at least the used ones, the model of Kao and Hwang (2008).

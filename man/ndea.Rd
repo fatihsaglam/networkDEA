@@ -200,5 +200,5 @@ MaxDEA Team (2026). Innovative Two-Stage and Generalized Network DEA.
 MaxDEA Software Ltd. (Not peer reviewed.)
 }
 \seealso{
-\code{\link[=node_efficiency]{node_efficiency()}}, \code{\link[=node]{node()}}, \code{\link[=network]{network()}}, \link{taiwan_insurance}, \link{power_companies}
+\code{\link[=node_efficiency]{node_efficiency()}}, \code{\link[=ndea_dynamic]{ndea_dynamic()}}, \code{\link[=node]{node()}}, \code{\link[=network]{network()}}, \link{taiwan_insurance}, \link{power_companies}
 }

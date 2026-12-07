@@ -9,7 +9,8 @@ node(
   inputs = character(),
   outputs = character(),
   z_in = character(),
-  z_out = character()
+  z_out = character(),
+  carry = character()
 )
 }
 \arguments{
@@ -22,6 +23,10 @@ node(
 \item{z_in}{Column names of the intermediate products the node consumes.}
 
 \item{z_out}{Column names of the intermediate products the node produces.}
+
+\item{carry}{Carry-overs from one period to the next, for \code{\link[=ndea_dynamic]{ndea_dynamic()}} only:
+a named character vector whose names are column names and whose values are
+\code{"good"}, \code{"bad"}, \code{"free"} or \code{"fixed"}.}
 }
 \value{
 An object of class \code{"ndea_node"}.
@@ -38,5 +43,5 @@ node("A", inputs = c("labour", "capital"), z_out = "interim")
 node("B", z_in = "interim", outputs = "sales")
 }
 \seealso{
-\code{\link[=network]{network()}}, \code{\link[=ndea]{ndea()}}
+\code{\link[=network]{network()}}, \code{\link[=ndea]{ndea()}}, \code{\link[=ndea_dynamic]{ndea_dynamic()}}
 }

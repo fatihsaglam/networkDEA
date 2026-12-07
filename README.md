@@ -48,6 +48,22 @@ variable returns to scale.
 | `"fixed_intermediate"` | Radial model with intermediates held at their observed values (Faere and Grosskopf, 2000, type). | input, output |
 | `"generalized"` | Experimental. Flexible-synergy model (MaxDEA Team, 2026, not peer reviewed): stand-alone node efficiencies, one conservation constraint on the total value of the intermediates, synergy loss `D*`. | input, output |
 
+## Several periods
+
+`ndea_dynamic()` evaluates panel data with the dynamic network slacks-based
+measure (Tone and Tsutsui, 2010, 2014). Nodes are linked over time by carry-overs
+that are good, bad, free or fixed:
+
+```r
+net <- network(
+  node("production", inputs = "labor", z_out = "goods", carry = c(capital = "free")),
+  node("selling", inputs = "staff", z_in = "goods", outputs = "sales")
+)
+ndea_dynamic(panel, net, dmu = "firm", period = "year", rts = "vrs")
+```
+
+It returns overall, period, node and period-node scores, and projections.
+
 ## Validation
 
 Published results reproduced by the package tests:
@@ -71,6 +87,10 @@ non-oriented `"sbm"`, output-oriented VRS `"additive"`, output-oriented VRS `"cl
 `"fixed_intermediate"`, and `"generalized"`. These are tested against
 independent linear programs or against properties the models must satisfy.
 
+`ndea_dynamic()` has not been compared with published results either. Its overall
+scores equal those of an independently written linear program (all orientations,
+CRS and VRS, free and fixed links), and with one period it equals `"sbm"`.
+
 ## Sources and attribution
 
 This is an independent implementation of published methods; it is not affiliated
@@ -81,6 +101,8 @@ with MaxDEA Software Ltd. and contains no MaxDEA code, text or data.
 * Faere, R. and Grosskopf, S. (2000), *Socio-Economic Planning Sciences* 34(1), 35-49.
 * Chen, Y., Cook, W. D., Li, N. and Zhu, J. (2009), *European Journal of Operational Research* 196(3), 1170-1176.
 * Tone, K. and Tsutsui, M. (2009), *European Journal of Operational Research* 197(1), 243-252.
+* Tone, K. and Tsutsui, M. (2010), *Omega* 38(3-4), 145-156.
+* Tone, K. and Tsutsui, M. (2014), *Omega* 42(1), 124-131.
 * MaxDEA Team (2026). *Innovative Two-Stage and Generalized Network DEA*. MaxDEA Software Ltd.
   (flexible-synergy two-stage model and generalized network model; not peer reviewed).
 

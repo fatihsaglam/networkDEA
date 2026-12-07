@@ -13,7 +13,8 @@ Description: Efficiency measurement with network data envelopment analysis
     decomposition (Chen, Cook, Li and Zhu, 2009
     <doi:10.1016/j.ejor.2008.05.011>), bounds for node efficiencies, the network
     slacks-based measure (Tone and Tsutsui, 2009
-    <doi:10.1016/j.ejor.2008.05.027>), a model with fixed intermediates (Faere
+    <doi:10.1016/j.ejor.2008.05.027>) and its dynamic version for panel data with
+    carry-overs (Tone and Tsutsui, 2014 <doi:10.1016/j.omega.2013.04.002>), a model with fixed intermediates (Faere
     and Grosskopf, 2000) and an experimental flexible-synergy model, under
     constant and variable returns to scale. Linear programs are solved with
     'lpSolve'.
