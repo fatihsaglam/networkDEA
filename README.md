@@ -32,8 +32,7 @@ ndea(power_companies, net, model = "sbm", rts = "vrs",       # slacks-based
 
 # node scores of the classical and additive models are often not unique:
 # scores by order of priority, with lower and upper bounds
-node_efficiency(ndea(power_companies, net, link = "disposable"),
-                priority = "distribution")
+node_efficiency(ndea(power_companies, net), priority = "distribution")
 ```
 
 ## Models
@@ -43,7 +42,7 @@ variable returns to scale.
 
 | `model =` | What it does | Orientation |
 |---|---|---|
-| `"classical"` (default) | Centralized radial model (Kao and Hwang, 2008; Liang, Cook and Zhu, 2008): one technology per node; produced intermediates equal the used ones (`link = "free"`) or are at least as large, as in Kao and Hwang (`link = "disposable"`). | input, output |
+| `"classical"` (default) | Centralized radial model (Kao and Hwang, 2008; Liang, Cook and Zhu, 2008): one technology per node; produced intermediates are at least as large as the used ones (`link = "disposable"`, default) or equal to them (`link = "free"`). | input, output |
 | `"additive"` | Additive decomposition (Chen, Cook, Li and Zhu, 2009): system efficiency as a weighted mean of node efficiencies, with an optional minimum weight per node (`min_share`). | input, output |
 | `"sbm"` | Network slacks-based measure (Tone and Tsutsui, 2009) with free or fixed links and node weights; node scores, slacks and projections. | input, output, none |
 | `"fixed_intermediate"` | Radial model with intermediates held at their observed values (Faere and Grosskopf, 2000, type). | input, output |
@@ -63,7 +62,7 @@ Published results reproduced by the package tests:
 
 Table numbers refer to the working paper version (GRIPS Discussion Paper 07-08).
 
-`"classical"` and `"fixed_intermediate"` were also compared with an older MaxDEA
+`"classical"` with `link = "free"` and `"fixed_intermediate"` were also compared with an older MaxDEA
 version on simulated data (30 DMUs; input orientation, CRS and VRS; two-stage
 process for `"classical"`, three-node chain for both): differences below 1e-6.
 

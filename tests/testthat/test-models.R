@@ -38,16 +38,16 @@ test_that("classical model equals the independent two-stage rigid-synergy LP", {
   sc <- function(M) sweep(as.matrix(M), 2, colMeans(as.matrix(M)), "/")
   X <- sc(d$x); Z <- sc(d$z); Y <- sc(d$y)
   for (ori in c("input", "output")) {
-    r <- ndea(dat, two_node(), model = "classical", rts = "crs", orientation = ori)
+    r <- ndea(dat, two_node(), model = "classical", link = "free", rts = "crs", orientation = ori)
     ref <- vapply(1:25, function(o) rigid_two_stage(X, Z, Y, o, ori), numeric(1))
     expect_true(all(r$status == 0))
     expect_equal(r$efficiency$system, ref, tolerance = 1e-7)
   }
   # VRS: sum of lambdas of each stage equals one
-  rv <- ndea(dat, two_node(), model = "classical", rts = "vrs", orientation = "input")
+  rv <- ndea(dat, two_node(), model = "classical", link = "free", rts = "vrs", orientation = "input")
   refv <- vapply(1:25, function(o) rigid_two_stage(X, Z, Y, o, "input", "vrs"), numeric(1))
   expect_equal(rv$efficiency$system, refv, tolerance = 1e-7)
-  rvo <- ndea(dat, two_node(), model = "classical", rts = "vrs", orientation = "output")
+  rvo <- ndea(dat, two_node(), model = "classical", link = "free", rts = "vrs", orientation = "output")
   refo <- vapply(1:25, function(o) rigid_two_stage(X, Z, Y, o, "output", "vrs"), numeric(1))
   expect_equal(rvo$efficiency$system, refo, tolerance = 1e-7)
   expect_true(all(rv$efficiency$system >= r$efficiency$system - 1e-8))

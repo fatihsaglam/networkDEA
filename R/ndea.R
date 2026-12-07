@@ -9,8 +9,8 @@
 #' * `"classical"` (default): the classical centralized model with *rigid synergy*
 #'   (Kao and Hwang, 2008; Liang, Cook and Zhu, 2008). Each node has its own
 #'   intensity vector \eqn{\lambda^{(t)}}; the amount of an intermediate
-#'   produced by its producing node must equal (`link = "free"`) or be at least (`link = "disposable"`) the
-#'   amount used by every consuming node. In the multiplier form both nodes use
+#'   produced by its producing node must be at least (`link = "disposable"`, default) or equal to
+#'   (`link = "free"`) the amount used by every consuming node. In the multiplier form both nodes use
 #'   one common price per intermediate, which may have any sign under `"free"` and
 #'   is non-negative, as in Kao and Hwang (2008), under `"disposable"`. The two
 #'   often agree, but not always; scores under `"disposable"` are never larger.
@@ -89,10 +89,11 @@
 #' @param rts Returns to scale: `"crs"` or `"vrs"`.
 #' @param orientation `"input"`, `"output"` or, for `model = "sbm"` only,
 #'   `"none"` (non-oriented).
-#' @param link Treatment of the intermediates: `"free"` (produced and used amounts
-#'   are equal), `"fixed"` (observed values are kept; `"sbm"` only) or
-#'   `"disposable"` (produced amounts are at least the used ones; `"classical"`
-#'   only). Not used by the other models.
+#' @param link Treatment of the intermediates: `"disposable"` (produced amounts are
+#'   at least the used ones; `"classical"` only), `"free"` (produced and used
+#'   amounts are equal) or `"fixed"` (observed values are kept; `"sbm"` only).
+#'   Default (`NULL`): `"disposable"` for `"classical"`, `"free"` for `"sbm"`. Not
+#'   used by the other models.
 #' @param omega Numeric vector of node weights \eqn{\omega_t} (one per node,
 #'   in the order of the nodes). `"sbm"`: non-negative, sum 1, default equal
 #'   weights. `"generalized"`: positive, default all 1. Not used by the other
@@ -165,11 +166,13 @@
 ndea <- function(data, network,
                  model = c("classical", "additive", "sbm", "fixed_intermediate", "generalized"),
                  rts = c("crs", "vrs"), orientation = c("input", "output", "none"),
-                 link = c("free", "fixed", "disposable"), omega = NULL, min_share = 0, dmu = NULL, tol = 1e-6) {
+                 link = NULL, omega = NULL, min_share = 0, dmu = NULL,
+                 tol = 1e-6) {
   model <- match.arg(model)
   rts <- .rts(rts)
   orientation <- .orient(orientation)
-  link <- match.arg(link)
+  if (is.null(link)) link <- if (model == "classical") "disposable" else "free"
+  link <- match.arg(link, c("free", "fixed", "disposable"))
   if (link == "fixed" && model == "classical") {
     stop("link = \"fixed\" is not available for model = \"classical\"; ",
          "use model = \"fixed_intermediate\".", call. = FALSE)

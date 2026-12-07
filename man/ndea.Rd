@@ -10,7 +10,7 @@ ndea(
   model = c("classical", "additive", "sbm", "fixed_intermediate", "generalized"),
   rts = c("crs", "vrs"),
   orientation = c("input", "output", "none"),
-  link = c("free", "fixed", "disposable"),
+  link = NULL,
   omega = NULL,
   min_share = 0,
   dmu = NULL,
@@ -30,10 +30,11 @@ ndea(
 \item{orientation}{\code{"input"}, \code{"output"} or, for \code{model = "sbm"} only,
 \code{"none"} (non-oriented).}
 
-\item{link}{Treatment of the intermediates: \code{"free"} (produced and used amounts
-are equal), \code{"fixed"} (observed values are kept; \code{"sbm"} only) or
-\code{"disposable"} (produced amounts are at least the used ones; \code{"classical"}
-only). Not used by the other models.}
+\item{link}{Treatment of the intermediates: \code{"disposable"} (produced amounts are
+at least the used ones; \code{"classical"} only), \code{"free"} (produced and used
+amounts are equal) or \code{"fixed"} (observed values are kept; \code{"sbm"} only).
+Default (\code{NULL}): \code{"disposable"} for \code{"classical"}, \code{"free"} for \code{"sbm"}. Not
+used by the other models.}
 
 \item{omega}{Numeric vector of node weights \eqn{\omega_t} (one per node,
 in the order of the nodes). \code{"sbm"}: non-negative, sum 1, default equal
@@ -79,8 +80,8 @@ selects how the intermediate products are treated.
 \item \code{"classical"} (default): the classical centralized model with \emph{rigid synergy}
 (Kao and Hwang, 2008; Liang, Cook and Zhu, 2008). Each node has its own
 intensity vector \eqn{\lambda^{(t)}}; the amount of an intermediate
-produced by its producing node must equal (\code{link = "free"}) or be at least (\code{link = "disposable"}) the
-amount used by every consuming node. In the multiplier form both nodes use
+produced by its producing node must be at least (\code{link = "disposable"}, default) or equal to
+(\code{link = "free"}) the amount used by every consuming node. In the multiplier form both nodes use
 one common price per intermediate, which may have any sign under \code{"free"} and
 is non-negative, as in Kao and Hwang (2008), under \code{"disposable"}. The two
 often agree, but not always; scores under \code{"disposable"} are never larger.

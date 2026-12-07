@@ -108,7 +108,7 @@ test_that("classical: product form on a three-node chain", {
   net <- network(node("A", inputs = c("x1", "x2"), z_out = c("a1", "a2")),
                  node("B", z_in = c("a1", "a2"), z_out = c("b1", "b2")),
                  node("C", z_in = c("b1", "b2"), outputs = "y"))
-  e <- node_efficiency(ndea(d, net, link = "disposable"))
+  e <- node_efficiency(ndea(d, net))
   expect_equal(e$efficiency$system, with(e$efficiency, A * B * C), tolerance = 1e-6)
 })
 
@@ -123,7 +123,7 @@ test_that("additive: CRS does not depend on orientation, VRS >= CRS, units do no
 
 test_that("classical: disposable <= free; NA where only a negative price supports the score", {
   d <- mixed(); net <- mixed_net()
-  free <- ndea(d, net); disp <- ndea(d, net, link = "disposable")
+  free <- ndea(d, net, link = "free"); disp <- ndea(d, net)
   gap <- free$efficiency$system - disp$efficiency$system
   expect_true(all(gap >= -1e-8))
   expect_true(any(gap > 1e-4))
@@ -141,7 +141,7 @@ test_that("validation and methods", {
   expect_error(node_efficiency(ndea(d, net, rts = "vrs")), "CRS only")
   expect_error(node_efficiency(ndea(d, net), priority = "Z"), "distinct node names")
   expect_error(node_efficiency(ndea(d, net), priority = c("A", "A")), "distinct")
-  e <- node_efficiency(ndea(d, net, link = "disposable"), priority = "C")
+  e <- node_efficiency(ndea(d, net), priority = "C")
   expect_identical(e$priority, c("C", "A", "B"))
   expect_output(print(e), "C > A > B")
   expect_s3_class(as.data.frame(e), "data.frame")

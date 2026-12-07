@@ -9,10 +9,10 @@
 * New `node_efficiency()`: node efficiencies of the `"classical"` (CRS) and `"additive"`
   models by order of priority, with lower and upper bounds that show whether they are unique.
 * The default model is now `"classical"`; `"generalized"` is marked experimental.
-* Fixed `model = "classical"`: the code required produced intermediates to be *at least*
-  the used ones, while the documentation (and the comparison with MaxDEA) uses equality.
-  Scores could differ, mainly under VRS. The inequality, which is the model of Kao and
-  Hwang (2008), is available as `link = "disposable"`.
+* `model = "classical"` has two versions. `link = "disposable"` (default): produced
+  intermediates are at least the used ones, the model of Kao and Hwang (2008).
+  `link = "free"`: they are equal, which reproduces MaxDEA. Before, the documentation
+  described the second version while the code solved the first.
 * New data sets `taiwan_insurance` (Kao and Hwang, 2008) and `power_companies`
   (Tone and Tsutsui, 2009).
 
