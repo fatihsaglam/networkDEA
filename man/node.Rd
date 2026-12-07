@@ -10,13 +10,15 @@ node(
   outputs = character(),
   z_in = character(),
   z_out = character(),
-  carry = character()
+  carry = character(),
+  bad_outputs = character()
 )
 }
 \arguments{
 \item{name}{Node name (a short label).}
 
-\item{inputs}{Column names of the final inputs the node uses.}
+\item{inputs}{Column names of the final inputs the node uses. An input that several
+nodes use together is listed in each of them and declared in \code{\link[=network]{network()}}.}
 
 \item{outputs}{Column names of the final outputs the node produces.}
 
@@ -27,6 +29,10 @@ node(
 \item{carry}{Carry-overs from one period to the next, for \code{\link[=ndea_dynamic]{ndea_dynamic()}} only:
 a named character vector whose names are column names and whose values are
 \code{"good"}, \code{"bad"}, \code{"free"} or \code{"fixed"}.}
+
+\item{bad_outputs}{Column names of undesirable final outputs, such as emissions or
+bad loans, of which less is better. Slacks-based models only (\code{model = "sbm"} in
+\code{\link[=ndea]{ndea()}}, and \code{\link[=ndea_dynamic]{ndea_dynamic()}}).}
 }
 \value{
 An object of class \code{"ndea_node"}.
@@ -41,6 +47,7 @@ that produces it and as \code{z_in} in the node that consumes it.
 \examples{
 node("A", inputs = c("labour", "capital"), z_out = "interim")
 node("B", z_in = "interim", outputs = "sales")
+node("plant", inputs = "coal", outputs = "power", bad_outputs = "co2")
 }
 \seealso{
 \code{\link[=network]{network()}}, \code{\link[=ndea]{ndea()}}, \code{\link[=ndea_dynamic]{ndea_dynamic()}}

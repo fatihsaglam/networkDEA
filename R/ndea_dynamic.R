@@ -19,6 +19,9 @@
 #' Good, bad and fixed carry-overs of the last period are included, as in the
 #' original papers. No condition is set on the carry-over into the first period.
 #'
+#' Undesirable outputs (`bad_outputs` in [node()]) count on the output side, as in
+#' [ndea()], whereas bad carry-overs count on the input side.
+#'
 #' @section Scores:
 #' With period weights and node weights that each sum to one, the overall score is
 #' the weighted arithmetic mean (input orientation) or weighted harmonic mean
@@ -93,6 +96,9 @@ ndea_dynamic <- function(data, network, dmu, period, rts = c("crs", "vrs"),
   if (!inherits(network, "ndea_network")) {
     stop("`network` must be created with `network()` or `node()`.", call. = FALSE)
   }
+  if (length(network$shared)) {
+    stop("Shared inputs are only available in `ndea()` with model = \"additive\".", call. = FALSE)
+  }
   nodes <- network$nodes; K <- length(nodes); nms <- names(nodes)
   P <- .panel(data, nodes, dmu, period)
   n <- length(P$dmu); Tn <- length(P$periods)
@@ -114,7 +120,8 @@ ndea_dynamic <- function(data, network, dmu, period, rts = c("crs", "vrs"),
       nd <- nodes[[k]]
       type <- function(x) names(nd$carry)[nd$carry == x]
       units[[id(k, t)]] <- list(X = get(c(nd$inputs, type("bad"))),
-                                Y = get(c(nd$outputs, type("good"))),
+                                Y = get(c(nd$outputs, type("good"), nd$bad_outputs)),
+                                bad = length(nd$bad_outputs),
                                 F = cbind(lk$fixed[[k]], get(type("fixed"))))
       if (t < Tn) for (v in names(nd$carry)) {
         z <- P$values[[t]][, v]
@@ -139,7 +146,7 @@ ndea_dynamic <- function(data, network, dmu, period, rts = c("crs", "vrs"),
   targets <- P$data
   for (t in seq_len(Tn)) for (k in seq_len(K)) {
     nd <- nodes[[k]]
-    v <- c(nd$inputs, nd$outputs, nd$z_in, nd$z_out, names(nd$carry))
+    v <- c(nd$inputs, nd$outputs, nd$bad_outputs, nd$z_in, nd$z_out, names(nd$carry))
     proj <- r$lambda[[id(k, t)]] %*% P$values[[t]][, v, drop = FALSE]
     targets[P$row[, t], v] <- sweep(proj, 2, P$scale[v], "*")
   }
@@ -161,7 +168,7 @@ ndea_dynamic <- function(data, network, dmu, period, rts = c("crs", "vrs"),
 .panel <- function(data, nodes, dmu, period) {
   data <- as.data.frame(data)
   vars <- unique(unlist(lapply(nodes, function(nd) {
-    c(nd$inputs, nd$outputs, nd$z_in, nd$z_out, names(nd$carry))
+    c(nd$inputs, nd$outputs, nd$bad_outputs, nd$z_in, nd$z_out, names(nd$carry))
   }), use.names = FALSE))
   for (a in list(dmu, period)) {
     if (!is.character(a) || length(a) != 1L) {

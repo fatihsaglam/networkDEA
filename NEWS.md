@@ -11,13 +11,18 @@
 * New `ndea_dynamic()`: dynamic network slacks-based measure of Tone and Tsutsui (2010,
   2014) for panel data. Carry-overs (good, bad, free, fixed) are declared with the new
   `carry` argument of `node()`.
+* Inputs shared by several nodes in unknown proportions: new argument `shared` of
+  `network()`, for `model = "additive"` (Chen, Du, Sherman and Zhu, 2010). Reproduces the published
+  system scores. `node_efficiency()` reports the proportions (`input_shares`).
+* Undesirable outputs: new argument `bad_outputs` of `node()`, for `model = "sbm"` and
+  `ndea_dynamic()` (Tone, 2003).
 * The default model is now `"classical"`; `"generalized"` is marked experimental.
 * `model = "classical"` has two versions. `link = "disposable"` (default): produced
   intermediates are at least the used ones, the model of Kao and Hwang (2008).
   `link = "free"`: they are equal, which reproduces MaxDEA. Before, the documentation
   described the second version while the code solved the first.
-* New data sets `taiwan_insurance` (Kao and Hwang, 2008) and `power_companies`
-  (Tone and Tsutsui, 2009).
+* New data sets `taiwan_insurance` (Kao and Hwang, 2008), `power_companies`
+  (Tone and Tsutsui, 2009) and `us_banks` (Wang, Gopal and Zionts, 1997).
 
 * Single entry point: `ndea(data, network, model = c("generalized", "classical",
   "fixed_intermediate"), ...)`. Two-stage models are two-node networks.

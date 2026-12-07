@@ -5,7 +5,9 @@
 # A "unit" u is a node (static) or a node in one period (dynamic). It has its own
 # intensity vector lambda_u and
 #   X: variables whose excess counts as input inefficiency  (X lambda + s- = x0)
-#   Y: variables whose shortfall counts as output inefficiency (Y lambda - s+ = y0)
+#   Y: variables whose shortfall counts as output inefficiency (Y lambda - s+ = y0);
+#      the last `bad` columns are undesirable outputs, whose excess counts instead
+#      (Y lambda + s+ = y0)
 #   F: variables kept at their observed values                  (F lambda = f0)
 # A "coupling" is a flow with equal amounts at both ends: za lambda_a = zb lambda_b.
 #
@@ -48,7 +50,7 @@
   }
   for (u in seq_len(U)) {
     block(u, units[[u]]$X, sx_col(u), 1)
-    block(u, units[[u]]$Y, sy_col(u), -1)
+    block(u, units[[u]]$Y, sy_col(u), -.y_sign(units[[u]]))
     block(u, units[[u]]$F)
     if (rts == "vrs") block(u, matrix(1, n, 1))
   }
@@ -134,6 +136,9 @@
   res
 }
 
+# 1 for good outputs (and good carry-overs), -1 for undesirable outputs.
+.y_sign <- function(u) rep(c(1, -1), c(ncol(u$Y) - u$bad, u$bad))
+
 # Links between the nodes of one period. `Zout`, `Zin`: lists (one entry per node)
 # of matrices. Returns the couplings (free links) and, per node, the matrix of
 # intermediates that stay at their observed values. An intermediate that is only
@@ -161,12 +166,12 @@
   nd <- p$nd_data; nms <- p$node_names
   omega <- .sbm_weights(omega, N)
   lk <- .sbm_links(lapply(nd, `[[`, "Zin"), lapply(nd, `[[`, "Zout"), link)
-  units <- Map(function(d, f) list(X = d$X, Y = d$Y, F = f), nd, lk$fixed)
+  units <- Map(function(d, f) list(X = d$X, Y = d$Y, bad = d$bad, F = f), nd, lk$fixed)
   .sbm_check(units, nms, orientation, omega)
   r <- .sbm_engine(units, lk$couplings, omega, rts, orientation, dmu)
 
   fin_x <- unlist(lapply(nodes, function(nd) nd$inputs), use.names = FALSE)
-  fin_y <- unlist(lapply(nodes, function(nd) nd$outputs), use.names = FALSE)
+  fin_y <- unlist(lapply(nodes, function(nd) c(nd$outputs, nd$bad_outputs)), use.names = FALSE)
   allz <- unique(unlist(lapply(nodes, function(nd) c(nd$z_out, nd$z_in)), use.names = FALSE))
   empty <- function(v) matrix(NA_real_, n, length(v), dimnames = list(dmu, v))
   s_x <- tg_x <- empty(fin_x); s_y <- tg_y <- empty(fin_y); tg_z <- empty(allz)
@@ -175,9 +180,9 @@
     v <- nodes[[k]]$inputs
     s_x[, v] <- rescale(r$sx[[k]], v)
     tg_x[, v] <- rescale(nd[[k]]$X - r$sx[[k]], v)
-    v <- nodes[[k]]$outputs
+    v <- c(nodes[[k]]$outputs, nodes[[k]]$bad_outputs)
     s_y[, v] <- rescale(r$sy[[k]], v)
-    tg_y[, v] <- rescale(nd[[k]]$Y + r$sy[[k]], v)
+    tg_y[, v] <- rescale(nd[[k]]$Y + sweep(r$sy[[k]], 2, .y_sign(nd[[k]]), "*"), v)
     for (side in c("Zin", "Zout")) {
       v <- colnames(nd[[k]][[side]])
       tg_z[, v] <- rescale(r$lambda[[k]] %*% nd[[k]][[side]], v)

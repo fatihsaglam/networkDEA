@@ -40,3 +40,36 @@
 #' approach. *European Journal of Operational Research*, 197(1), 243-252. Values
 #' taken from the working paper version, GRIPS Discussion Paper 07-08.
 "power_companies"
+
+#' US Banks and Information Technology
+#'
+#' Data of 27 banks with a two-stage process (Wang, Gopal and Zionts, 1997). Stage 1
+#' collects deposits, stage 2 uses them to earn profit and to make loans. Chen et al.
+#' (2010) treat the three inputs as shared by both stages.
+#'
+#' @format A data frame with 27 rows and 6 columns:
+#' \describe{
+#'   \item{assets}{fixed assets, billion US dollars (input)}
+#'   \item{it}{information technology budget, billion US dollars (input)}
+#'   \item{employees}{employees, thousands (input)}
+#'   \item{deposits}{deposits, billion US dollars (intermediate)}
+#'   \item{profit}{profit, billion US dollars (output)}
+#'   \item{recovered}{fraction of loans recovered (output)}
+#' }
+#' @source Wang, C. H., Gopal, R. D. and Zionts, S. (1997). Use of data envelopment
+#' analysis in assessing information technology impact on firm performance. *Annals
+#' of Operations Research*, 73, 191-213. Values taken from Chen, Y., Du, J., Sherman,
+#' H. D. and Zhu, J. (2010), *European Journal of Operational Research*, 207(1),
+#' 339-349, Table 1.
+#' @examples
+#' # all inputs shared, with the bounds of Chen et al. (2010)
+#' inputs <- c("assets", "it", "employees")
+#' net <- network(
+#'   node("deposit", inputs = inputs, z_out = "deposits"),
+#'   node("loan", inputs = inputs, z_in = "deposits", outputs = c("profit", "recovered")),
+#'   shared = list(assets = list(deposit = c(0.4, 0.6)),
+#'                 it = list(deposit = c(0.25, 0.75)),
+#'                 employees = list(deposit = c(0.55, 0.75)))
+#' )
+#' ndea(us_banks, net, model = "additive")
+"us_banks"

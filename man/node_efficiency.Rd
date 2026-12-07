@@ -23,6 +23,9 @@ decomposition that follows \code{priority});
 \item \code{lower}, \code{upper}: matrices with the bounds of the node efficiencies;
 \item \code{unique}: logical matrix, \code{TRUE} where the bounds coincide;
 \item \code{shares}: matrix with the node weights of the decomposition (\code{"additive"});
+\item \code{input_shares}: list with one matrix per shared input, the proportions that
+the evaluated DMU gives to each node in the decomposition. They need not be
+unique, and are \code{NA} if the input has no weight;
 \item \code{priority}, \code{model}.
 }
 
@@ -54,6 +57,11 @@ weighted inputs (input orientation), or the harmonic mean with its share of
 the total weighted outputs (output orientation).
 }
 
+With shared inputs (see \code{\link[=network]{network()}}) the proportions are chosen together with the
+weights. Chen et al. (2010) derive the score of the second stage from stage weights
+of an earlier optimal solution; here all node scores, weights and proportions
+of a DMU belong to one solution, so second-stage scores can differ from theirs.
+
 Prices of intermediates are restricted to be non-negative, as in the original
 papers. \code{model = "classical"} with \code{link = "free"} allows prices of any sign. If
 the system efficiency of a DMU can only be reached with a negative price, its
@@ -77,6 +85,10 @@ Taiwan. \emph{European Journal of Operational Research}, 185(1), 418-429.
 Chen, Y., Cook, W. D., Li, N. and Zhu, J. (2009). Additive efficiency
 decomposition in two-stage DEA. \emph{European Journal of Operational Research},
 196(3), 1170-1176.
+
+Chen, Y., Du, J., Sherman, H. D. and Zhu, J. (2010). DEA model with shared
+resources and efficiency decomposition. \emph{European Journal of Operational
+Research}, 207(1), 339-349.
 }
 \seealso{
 \code{\link[=ndea]{ndea()}}

@@ -11,7 +11,8 @@ Description: Efficiency measurement with network data envelopment analysis
     the classical centralized model (Kao and Hwang, 2008
     <doi:10.1016/j.ejor.2006.11.041>; Liang, Cook and Zhu, 2008), the additive
     decomposition (Chen, Cook, Li and Zhu, 2009
-    <doi:10.1016/j.ejor.2008.05.011>), bounds for node efficiencies, the network
+    <doi:10.1016/j.ejor.2008.05.011>), also with inputs shared by several nodes
+    (Chen, Du, Sherman and Zhu, 2010 <doi:10.1016/j.ejor.2010.03.031>), bounds for node efficiencies, the network
     slacks-based measure (Tone and Tsutsui, 2009
     <doi:10.1016/j.ejor.2008.05.027>) and its dynamic version for panel data with
     carry-overs (Tone and Tsutsui, 2014 <doi:10.1016/j.omega.2013.04.002>), a model with fixed intermediates (Faere

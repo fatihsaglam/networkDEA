@@ -48,6 +48,28 @@ variable returns to scale.
 | `"fixed_intermediate"` | Radial model with intermediates held at their observed values (Faere and Grosskopf, 2000, type). | input, output |
 | `"generalized"` | Experimental. Flexible-synergy model (MaxDEA Team, 2026, not peer reviewed): stand-alone node efficiencies, one conservation constraint on the total value of the intermediates, synergy loss `D*`. | input, output |
 
+## Shared inputs and undesirable outputs
+
+Inputs that serve several nodes, with only their total known, are declared in
+`network()`. The model chooses how each DMU divides them, within optional bounds
+(Chen, Du, Sherman and Zhu, 2010; `model = "additive"`):
+
+```r
+inputs <- c("assets", "it", "employees")
+net <- network(
+  node("deposit", inputs = inputs, z_out = "deposits"),
+  node("loan", inputs = inputs, z_in = "deposits", outputs = c("profit", "recovered")),
+  shared = list(assets = list(deposit = c(0.4, 0.6)),
+                it = list(deposit = c(0.25, 0.75)),
+                employees = list(deposit = c(0.55, 0.75)))
+)
+node_efficiency(ndea(us_banks, net, model = "additive", rts = "vrs"))
+```
+
+Undesirable outputs, such as emissions or bad loans, are declared per node,
+`node(..., bad_outputs = "co2")`, for the slacks-based models (`model = "sbm"` and
+`ndea_dynamic()`; Tone, 2003).
+
 ## Several periods
 
 `ndea_dynamic()` evaluates panel data with the dynamic network slacks-based
@@ -72,6 +94,7 @@ Published results reproduced by the package tests:
 |---|---|---|
 | `"classical"`, CRS | Kao and Hwang (2008), 24 insurers, system and stage scores (as reprinted in Chen et al., 2009) | all 3 printed decimals |
 | `"additive"`, CRS and VRS | Chen et al. (2009), Tables 2 and 4: system and stage scores, stage weights | all 3 printed decimals, except the VRS system score of DMU 10 (printed 0.780; the stage scores and weights in the same row give 0.800, as does the package) |
+| `"additive"`, shared inputs, CRS and VRS | Chen, Du, Sherman and Zhu (2010), Tables 2 to 5, 27 banks: system scores and the score of the stage that takes priority | system scores: all 6 printed decimals (within 1e-6); stage scores within 1e-4, except one (bank 16, CRS: printed 0.8084, package 0.8080, confirmed by the dual program). The other stage's scores are not compared: the paper computes them from stage weights of a different optimal solution |
 | `"sbm"`, VRS, free links | Tone and Tsutsui (2009), Table 4: system and node scores, projected links | all 3 printed decimals |
 | `"sbm"`, VRS, fixed links | Tone and Tsutsui (2009), Table 3: system and node scores | system scores: all 3 printed decimals; two node scores differ by one unit in the third decimal (the printed data are rounded) |
 | `"sbm"`, CRS, free links | Tone and Tsutsui (2009), Tables 5 to 7 | all 3 printed decimals |
@@ -87,6 +110,10 @@ non-oriented `"sbm"`, output-oriented VRS `"additive"`, output-oriented VRS `"cl
 `"fixed_intermediate"`, and `"generalized"`. These are tested against
 independent linear programs or against properties the models must satisfy.
 
+Undesirable outputs have not been compared with published results. The system scores
+equal those of an independently written linear program (all orientations, CRS and
+VRS, free and fixed links).
+
 `ndea_dynamic()` has not been compared with published results either. Its overall
 scores equal those of an independently written linear program (all orientations,
 CRS and VRS, free and fixed links), and with one period it equals `"sbm"`.
@@ -100,6 +127,8 @@ with MaxDEA Software Ltd. and contains no MaxDEA code, text or data.
 * Liang, L., Cook, W. D. and Zhu, J. (2008), *Naval Research Logistics* 55(7), 643-653.
 * Faere, R. and Grosskopf, S. (2000), *Socio-Economic Planning Sciences* 34(1), 35-49.
 * Chen, Y., Cook, W. D., Li, N. and Zhu, J. (2009), *European Journal of Operational Research* 196(3), 1170-1176.
+* Chen, Y., Du, J., Sherman, H. D. and Zhu, J. (2010), *European Journal of Operational Research* 207(1), 339-349.
+* Tone, K. (2003), GRIPS Research Report Series I-2003-0005.
 * Tone, K. and Tsutsui, M. (2009), *European Journal of Operational Research* 197(1), 243-252.
 * Tone, K. and Tsutsui, M. (2010), *Omega* 38(3-4), 145-156.
 * Tone, K. and Tsutsui, M. (2014), *Omega* 42(1), 124-131.

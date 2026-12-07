@@ -63,7 +63,8 @@ reference DMUs) (not for \code{"additive"} and \code{"generalized"});
 \item \code{targets}: targets of the final inputs \code{x} and outputs \code{y} in original
 units, radial for \code{"classical"} and \code{"fixed_intermediate"}; for \code{"sbm"}
 also the projected intermediates \code{z};
-\item \code{slacks}: input and output slacks in original units (\code{"sbm"});
+\item \code{slacks}: input and output slacks in original units (\code{"sbm"}). Undesirable
+outputs are included in \code{y}; their slack is the excess;
 \item \code{status}: lpSolve status codes (0 = solved);
 \item \code{prep}: the prepared data, used by \code{\link[=node_efficiency]{node_efficiency()}}.
 }
@@ -100,6 +101,8 @@ intermediates included (input orientation), or of the total weighted outputs
 (output orientation). Unlike the product form it extends to VRS. Both ends of
 a link use the same non-negative price. The optimal weights can ignore a node
 altogether; \code{min_share} sets a lower limit for the weight of every node.
+Inputs shared by several nodes in unknown proportions are allowed (Chen, Du,
+Sherman and Zhu, 2010); see \code{\link[=network]{network()}}.
 \item \code{"sbm"}: the network slacks-based measure of Tone and Tsutsui (2009). Inputs
 and outputs need not change proportionally: the score is built from the
 slacks of every single input and output. Each node has its own intensity
@@ -110,7 +113,11 @@ uses input and output slacks together. \code{link} says how the intermediates
 behave: \code{"free"} lets them change as long as produced and used amounts are
 equal, \code{"fixed"} keeps them at their observed values. The system score is
 unique, the node scores are not always. Inputs (outputs) that enter the
-score must be strictly positive.
+score must be strictly positive. Undesirable outputs (\code{bad_outputs} in \code{\link[=node]{node()}})
+are treated as in Tone (2003): they may not exceed their observed values, and
+their relative excess is averaged with the relative shortfalls of the node's
+good outputs. Like these, it affects the score only in the output-oriented and
+non-oriented versions.
 \item \code{"fixed_intermediate"}: network DEA with the intermediates held fixed at
 their observed values (Faere and Grosskopf, 2000, type). Each node has its
 own technology; no node can change the intermediates, so nodes are
@@ -176,6 +183,14 @@ net3 <- network(
 )
 ndea(power_companies, net3, model = "sbm", rts = "vrs", link = "free",
      omega = c(0.4, 0.2, 0.4))
+
+# undesirable output (made-up data)
+plants <- data.frame(fuel = c(10, 12, 9, 14), staff = c(4, 3, 5, 4),
+                     power = c(8, 9, 8, 10), co2 = c(5, 7, 4, 6), sales = c(6, 8, 7, 8))
+ndea(plants, network(
+  node("generation", inputs = "fuel", z_out = "power", bad_outputs = "co2"),
+  node("selling", inputs = "staff", z_in = "power", outputs = "sales")
+), model = "sbm", orientation = "none")
 }
 \references{
 Kao, C. and Hwang, S.-N. (2008). Efficiency decomposition in two-stage data
@@ -196,9 +211,17 @@ decomposition in two-stage DEA. \emph{European Journal of Operational Research},
 Tone, K. and Tsutsui, M. (2009). Network DEA: A slacks-based measure approach.
 \emph{European Journal of Operational Research}, 197(1), 243-252.
 
+Chen, Y., Du, J., Sherman, H. D. and Zhu, J. (2010). DEA model with shared
+resources and efficiency decomposition. \emph{European Journal of Operational
+Research}, 207(1), 339-349.
+
+Tone, K. (2003). Dealing with undesirable outputs in DEA: A slacks-based measure
+(SBM) approach. GRIPS Research Report Series I-2003-0005.
+
 MaxDEA Team (2026). Innovative Two-Stage and Generalized Network DEA.
 MaxDEA Software Ltd. (Not peer reviewed.)
 }
 \seealso{
-\code{\link[=node_efficiency]{node_efficiency()}}, \code{\link[=ndea_dynamic]{ndea_dynamic()}}, \code{\link[=node]{node()}}, \code{\link[=network]{network()}}, \link{taiwan_insurance}, \link{power_companies}
+\code{\link[=node_efficiency]{node_efficiency()}}, \code{\link[=ndea_dynamic]{ndea_dynamic()}}, \code{\link[=node]{node()}}, \code{\link[=network]{network()}}, \link{taiwan_insurance}, \link{power_companies},
+\link{us_banks}
 }

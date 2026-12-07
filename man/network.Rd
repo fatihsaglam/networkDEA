@@ -4,10 +4,16 @@
 \alias{network}
 \title{Define a Network of Nodes}
 \usage{
-network(...)
+network(..., shared = NULL)
 }
 \arguments{
 \item{...}{\code{\link[=node]{node()}} objects.}
+
+\item{shared}{Inputs shared by several nodes. Either a character vector of column
+names (proportions between 0 and 1), or a named list with one entry per shared
+input. An entry is itself a named list that gives, for some or all of the nodes,
+the lower and upper bound of the node's proportion, for example
+\code{list(staff = list(production = c(0.4, 0.6)))}.}
 }
 \value{
 An object of class \code{"ndea_network"}.
@@ -17,15 +23,38 @@ Collects \code{\link[=node]{node()}} definitions into a network structure for \c
 }
 \details{
 Checks performed: node names are unique; a final input or output belongs to
-only one node (shared inputs are not supported); an intermediate that is only
-produced or only consumed gives a warning.
+only one node, except for inputs declared in \code{shared}; an intermediate that is
+only produced or only consumed gives a warning.
 }
+\section{Shared inputs}{
+
+Some inputs, such as staff or buildings, serve several nodes and only their total
+is known. List such an input in the \code{inputs} of every node that uses it and
+declare it in \code{shared}. Each DMU divides it among these nodes in unknown
+proportions that sum to one. The model chooses the proportions, for every DMU, in
+favour of the evaluated DMU (Chen, Du, Sherman and Zhu, 2010), within the bounds
+given in \code{shared}. Available for \code{model = "additive"} in \code{\link[=ndea]{ndea()}}. If the
+division is known, use one column per node instead, which works with every model.
+}
+
 \examples{
 net <- network(
   node("A", inputs = c("labour", "capital"), z_out = "interim"),
   node("B", z_in = "interim", outputs = "sales")
 )
 net
+
+# staff works for both nodes; A gets between 40 and 60 percent of it
+network(
+  node("A", inputs = c("capital", "staff"), z_out = "interim"),
+  node("B", inputs = "staff", z_in = "interim", outputs = "sales"),
+  shared = list(staff = list(A = c(0.4, 0.6)))
+)
+}
+\references{
+Chen, Y., Du, J., Sherman, H. D. and Zhu, J. (2010). DEA model with shared
+resources and efficiency decomposition. \emph{European Journal of Operational
+Research}, 207(1), 339-349.
 }
 \seealso{
 \code{\link[=node]{node()}}, \code{\link[=ndea]{ndea()}}

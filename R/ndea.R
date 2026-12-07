@@ -29,6 +29,8 @@
 #'   (output orientation). Unlike the product form it extends to VRS. Both ends of
 #'   a link use the same non-negative price. The optimal weights can ignore a node
 #'   altogether; `min_share` sets a lower limit for the weight of every node.
+#'   Inputs shared by several nodes in unknown proportions are allowed (Chen, Du,
+#'   Sherman and Zhu, 2010); see [network()].
 #' * `"sbm"`: the network slacks-based measure of Tone and Tsutsui (2009). Inputs
 #'   and outputs need not change proportionally: the score is built from the
 #'   slacks of every single input and output. Each node has its own intensity
@@ -39,7 +41,11 @@
 #'   behave: `"free"` lets them change as long as produced and used amounts are
 #'   equal, `"fixed"` keeps them at their observed values. The system score is
 #'   unique, the node scores are not always. Inputs (outputs) that enter the
-#'   score must be strictly positive.
+#'   score must be strictly positive. Undesirable outputs (`bad_outputs` in [node()])
+#'   are treated as in Tone (2003): they may not exceed their observed values, and
+#'   their relative excess is averaged with the relative shortfalls of the node's
+#'   good outputs. Like these, it affects the score only in the output-oriented and
+#'   non-oriented versions.
 #' * `"fixed_intermediate"`: network DEA with the intermediates held fixed at
 #'   their observed values (Faere and Grosskopf, 2000, type). Each node has its
 #'   own technology; no node can change the intermediates, so nodes are
@@ -116,7 +122,8 @@
 #'   * `targets`: targets of the final inputs `x` and outputs `y` in original
 #'     units, radial for `"classical"` and `"fixed_intermediate"`; for `"sbm"`
 #'     also the projected intermediates `z`;
-#'   * `slacks`: input and output slacks in original units (`"sbm"`);
+#'   * `slacks`: input and output slacks in original units (`"sbm"`). Undesirable
+#'     outputs are included in `y`; their slack is the excess;
 #'   * `status`: lpSolve status codes (0 = solved);
 #'   * `prep`: the prepared data, used by [node_efficiency()].
 #'
@@ -139,10 +146,18 @@
 #' Tone, K. and Tsutsui, M. (2009). Network DEA: A slacks-based measure approach.
 #' *European Journal of Operational Research*, 197(1), 243-252.
 #'
+#' Chen, Y., Du, J., Sherman, H. D. and Zhu, J. (2010). DEA model with shared
+#' resources and efficiency decomposition. *European Journal of Operational
+#' Research*, 207(1), 339-349.
+#'
+#' Tone, K. (2003). Dealing with undesirable outputs in DEA: A slacks-based measure
+#' (SBM) approach. GRIPS Research Report Series I-2003-0005.
+#'
 #' MaxDEA Team (2026). Innovative Two-Stage and Generalized Network DEA.
 #' MaxDEA Software Ltd. (Not peer reviewed.)
 #'
-#' @seealso [node_efficiency()], [ndea_dynamic()], [node()], [network()], [taiwan_insurance], [power_companies]
+#' @seealso [node_efficiency()], [ndea_dynamic()], [node()], [network()], [taiwan_insurance], [power_companies],
+#'   [us_banks]
 #' @examples
 #' # two-stage process: system efficiencies of Kao and Hwang (2008)
 #' net <- network(
@@ -162,6 +177,14 @@
 #' )
 #' ndea(power_companies, net3, model = "sbm", rts = "vrs", link = "free",
 #'      omega = c(0.4, 0.2, 0.4))
+#'
+#' # undesirable output (made-up data)
+#' plants <- data.frame(fuel = c(10, 12, 9, 14), staff = c(4, 3, 5, 4),
+#'                      power = c(8, 9, 8, 10), co2 = c(5, 7, 4, 6), sales = c(6, 8, 7, 8))
+#' ndea(plants, network(
+#'   node("generation", inputs = "fuel", z_out = "power", bad_outputs = "co2"),
+#'   node("selling", inputs = "staff", z_in = "power", outputs = "sales")
+#' ), model = "sbm", orientation = "none")
 #' @export
 ndea <- function(data, network,
                  model = c("classical", "additive", "sbm", "fixed_intermediate", "generalized"),
@@ -187,6 +210,15 @@ ndea <- function(data, network,
     warning("`omega` is only used by models \"sbm\" and \"generalized\" and is ignored.", call. = FALSE)
     omega <- NULL
   }
+  if (inherits(network, "ndea_network")) {
+    if (length(network$shared) && model != "additive") {
+      stop("Shared inputs are only available for model = \"additive\". If the division among the ",
+           "nodes is known, use one column per node.", call. = FALSE)
+    }
+    if (model != "sbm" && any(lengths(lapply(network$nodes, `[[`, "bad_outputs")) > 0)) {
+      stop("Undesirable outputs are only available for model = \"sbm\".", call. = FALSE)
+    }
+  }
   p <- .ndea_prep(data, network, dmu)
   out <- if (model == "generalized") {
     .ndea_generalized(p, network, rts, orientation, omega, tol, match.call())
@@ -211,7 +243,9 @@ ndea <- function(data, network,
     stop("The network has carry-overs between periods; use `ndea_dynamic()`.", call. = FALSE)
   }
   data <- as.data.frame(data)
-  vars <- unique(unlist(lapply(nodes, function(nd) c(nd$inputs, nd$outputs, nd$z_in, nd$z_out))))
+  vars <- unique(unlist(lapply(nodes, function(nd) {
+    c(nd$inputs, nd$outputs, nd$bad_outputs, nd$z_in, nd$z_out)
+  })))
   miss <- setdiff(vars, names(data))
   if (length(miss)) {
     stop("Variable(s) not found in `data`: ", paste(miss, collapse = ", "), call. = FALSE)
@@ -233,10 +267,10 @@ ndea <- function(data, network,
   }
   nd_data <- lapply(nodes, function(nd) {
     list(name = nd$name, X = getm(nd$inputs), Zin = getm(nd$z_in),
-         Y = getm(nd$outputs), Zout = getm(nd$z_out))
+         Y = getm(c(nd$outputs, nd$bad_outputs)), bad = length(nd$bad_outputs), Zout = getm(nd$z_out))
   })
   list(nodes = nodes, N = length(nodes), n = n, dmu = dmu, sc = sc,
-       nd_data = nd_data, node_names = names(nodes))
+       nd_data = nd_data, node_names = names(nodes), shared = network$shared)
 }
 
 # Generalized network model (MaxDEA manual 9.3).

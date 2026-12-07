@@ -73,6 +73,9 @@ amount it takes over in the next. The type says how it enters the score:
 
 Good, bad and fixed carry-overs of the last period are included, as in the
 original papers. No condition is set on the carry-over into the first period.
+
+Undesirable outputs (\code{bad_outputs} in \code{\link[=node]{node()}}) count on the output side, as in
+\code{\link[=ndea]{ndea()}}, whereas bad carry-overs count on the input side.
 }
 
 \section{Scores}{
