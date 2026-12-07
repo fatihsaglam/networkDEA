@@ -16,6 +16,8 @@
   system scores. `node_efficiency()` reports the proportions (`input_shares`).
 * Undesirable outputs: new argument `bad_outputs` of `node()`, for `model = "sbm"` and
   `ndea_dynamic()` (Tone, 2003).
+* New `plot()` methods: diagram of a network, and of the node efficiencies of a DMU or
+  their means, for results of `ndea()`, `node_efficiency()` and `ndea_dynamic()`.
 * The default model is now `"classical"`; `"generalized"` is marked experimental.
 * `model = "classical"` has two versions. `link = "disposable"` (default): produced
   intermediates are at least the used ones, the model of Kao and Hwang (2008).

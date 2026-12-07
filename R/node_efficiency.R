@@ -168,7 +168,7 @@
 #'   * `input_shares`: list with one matrix per shared input, the proportions that
 #'     the evaluated DMU gives to each node in the decomposition. They need not be
 #'     unique, and are `NA` if the input has no weight;
-#'   * `priority`, `model`.
+#'   * `priority`, `model`, `network`.
 #'
 #'   Entries are `NA` where a node efficiency is not defined because the node gets
 #'   (almost) no weight, a share below 1e-4, in every optimal solution. This can
@@ -289,7 +289,7 @@ node_efficiency <- function(object, priority = NULL, tol = 1e-4) {
                  unique = upper - lower <= tol,
                  shares = if (set$model == "additive") shares,
                  input_shares = if (length(input_shares)) input_shares,
-                 priority = nms[ord], model = set$model),
+                 priority = nms[ord], model = set$model, network = object$network),
             class = "node_efficiency")
 }
 

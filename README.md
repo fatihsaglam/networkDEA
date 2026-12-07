@@ -35,6 +35,14 @@ ndea(power_companies, net, model = "sbm", rts = "vrs",       # slacks-based
 node_efficiency(ndea(power_companies, net), priority = "distribution")
 ```
 
+`plot()` draws a network, or the node scores of a result (one DMU or the mean):
+
+```r
+plot(ndea(power_companies, net, model = "sbm", rts = "vrs"), dmu = "B")
+```
+
+<img src="man/figures/network.png" alt="Three linked nodes with their efficiency scores" width="600" />
+
 ## Models
 
 All models accept any serial, parallel or mixed network, under constant or

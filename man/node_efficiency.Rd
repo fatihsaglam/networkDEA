@@ -26,7 +26,7 @@ decomposition that follows \code{priority});
 \item \code{input_shares}: list with one matrix per shared input, the proportions that
 the evaluated DMU gives to each node in the decomposition. They need not be
 unique, and are \code{NA} if the input has no weight;
-\item \code{priority}, \code{model}.
+\item \code{priority}, \code{model}, \code{network}.
 }
 
 Entries are \code{NA} where a node efficiency is not defined because the node gets
