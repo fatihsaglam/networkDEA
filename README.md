@@ -177,4 +177,5 @@ with MaxDEA Software Ltd. and contains no MaxDEA code, text or data.
 
 ## License
 
-MIT
+MIT. The data set `oecd_hospitals` is an extract of OECD Health Statistics; reuse it only with the
+acknowledgment given in its help page.

@@ -23,6 +23,7 @@
   `"fixed_intermediate"` also targets of the intermediates (`targets$z`).
 * New `plot()` methods: diagram of a network, and of the node efficiencies of a DMU or
   their means, for results of `ndea()`, `node_efficiency()` and `ndea_dynamic()`.
+* New data set `oecd_hospitals`: hospitals of 18 OECD countries, 2015 to 2019.
 * The default model is now `"classical"`; `"generalized"` is marked experimental.
 * `model = "classical"` has two versions. `link = "disposable"` (default): produced
   intermediates are at least the used ones, the model of Kao and Hwang (2008).
