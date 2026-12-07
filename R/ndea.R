@@ -92,9 +92,9 @@
 #' `"classical"` is the one in the MaxDEA manual (9.26); its VRS version and
 #' `"fixed_intermediate"` were inferred from the observed results.
 #'
-#' Not (yet) provided: reference sets (lambdas) and projections for the
-#' `"generalized"` model, and models based on full-dimensional efficient facets
-#' (FDEF). Data are internally rescaled by column means; scores do not depend on
+#' Not provided: reference sets and targets for `"leader_follower"` and `"generalized"`,
+#' targets for `"additive"` (see [reference_sets()]), and models based on
+#' full-dimensional efficient facets (FDEF). Data are internally rescaled by column means; scores do not depend on
 #' measurement units.
 #'
 #' @param data Data frame with one row per DMU and one column per variable.
@@ -130,10 +130,14 @@
 #'   * `weights`: list (one entry per DMU) of lists (one per node) with the
 #'     multipliers (shadow prices) in original units (`"generalized"`);
 #'   * `lambda`: list with one matrix per node (rows = evaluated DMUs, columns =
-#'     reference DMUs) (not for `"additive"`, `"leader_follower"` and `"generalized"`);
-#'   * `targets`: targets of the final inputs `x` and outputs `y` in original
-#'     units, radial for `"classical"` and `"fixed_intermediate"`; for `"sbm"`
-#'     also the projected intermediates `z`;
+#'     reference DMUs) (not for `"leader_follower"` and `"generalized"`); see
+#'     [reference_sets()] for a table;
+#'   * `targets`: targets of the final inputs `x`, final outputs `y` and intermediates `z`
+#'     in original units (`"classical"`, `"sbm"` and `"fixed_intermediate"`). For
+#'     `"classical"` and `"fixed_intermediate"`, `x` and `y` are radial, without
+#'     remaining slacks. For `"classical"`, `z` is the amount made by the producing node,
+#'     which covers the use of every consuming node; it need not be unique.
+#'     `"fixed_intermediate"` leaves `z` at the observed values;
 #'   * `slacks`: input and output slacks in original units (`"sbm"`). Undesirable
 #'     outputs are included in `y`; their slack is the excess;
 #'   * `status`: lpSolve status codes (0 = solved);
@@ -168,7 +172,7 @@
 #' MaxDEA Team (2026). Innovative Two-Stage and Generalized Network DEA.
 #' MaxDEA Software Ltd. (Not peer reviewed.)
 #'
-#' @seealso [node_efficiency()], [ndea_dynamic()], [node()], [network()], [taiwan_insurance], [power_companies],
+#' @seealso [node_efficiency()], [reference_sets()], [ndea_dynamic()], [node()], [network()], [taiwan_insurance], [power_companies],
 #'   [us_banks]
 #' @examples
 #' # two-stage process: system efficiencies of Kao and Hwang (2008)

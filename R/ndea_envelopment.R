@@ -23,6 +23,8 @@
   fin_y <- unique(unlist(lapply(nodes, function(nd) nd$outputs)))
   tg_x <- matrix(NA_real_, n, length(fin_x), dimnames = list(dmu, fin_x))
   tg_y <- matrix(NA_real_, n, length(fin_y), dimnames = list(dmu, fin_y))
+  allz <- unique(unlist(lapply(nodes, function(nd) c(nd$z_out, nd$z_in)), use.names = FALSE))
+  tg_z <- matrix(NA_real_, n, length(allz), dimnames = list(dmu, allz))
   lam <- lapply(seq_len(N), function(t) matrix(NA_real_, n, n, dimnames = list(dmu, dmu)))
   names(lam) <- node_names
   eff <- data.frame(dmu = dmu, system = NA_real_, stringsAsFactors = FALSE)
@@ -35,7 +37,6 @@
   consumers <- function(cname) which(vapply(zin_of, function(v) cname %in% v, logical(1)))
   linked <- character(0)
   if (model == "classical") {
-    allz <- unique(c(unlist(zin_of), unlist(zout_of)))
     linked <- allz[vapply(allz, function(cn) length(producer(cn)) == 1L &&
                             length(consumers(cn)) >= 1L, logical(1))]
   }
@@ -95,8 +96,15 @@
       tt <- which(vapply(nodes, function(nd) v %in% nd$outputs, logical(1)))
       tg_y[o, v] <- (if (orientation == "input") 1 else f) * nd_data[[tt]]$Y[o, v] * sc[[v]]
     }
+    # linked intermediates: what the producing node makes, which is enough for every
+    # consumer; the others are held at their observed values
+    for (v in allz) {
+      tp <- producer(v)[1]
+      z <- if (is.na(tp)) nd_data[[consumers(v)[1]]]$Zin[, v] else nd_data[[tp]]$Zout[, v]
+      tg_z[o, v] <- (if (v %in% linked) sum(lam[[tp]][o, ] * z) else z[o]) * sc[[v]]
+    }
   }
-  out <- list(efficiency = eff, lambda = lam, targets = list(x = tg_x, y = tg_y),
+  out <- list(efficiency = eff, lambda = lam, targets = list(x = tg_x, y = tg_y, z = tg_z),
               status = status, call = cl,
               settings = list(model = model, rts = rts, orientation = orientation,
                               link = if (model == "classical") link,

@@ -64,7 +64,7 @@
 #' Tone, K. and Tsutsui, M. (2014). Dynamic DEA with network structure: A
 #' slacks-based measure approach. *Omega*, 42(1), 124-131.
 #'
-#' @seealso [ndea()], [node()], [network()]
+#' @seealso [ndea()], [reference_sets()], [node()], [network()]
 #' @examples
 #' # simulated panel: 8 firms, 3 years, two nodes, capital carried over
 #' set.seed(1)

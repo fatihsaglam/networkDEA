@@ -119,5 +119,5 @@ Tone, K. and Tsutsui, M. (2014). Dynamic DEA with network structure: A
 slacks-based measure approach. \emph{Omega}, 42(1), 124-131.
 }
 \seealso{
-\code{\link[=ndea]{ndea()}}, \code{\link[=node]{node()}}, \code{\link[=network]{network()}}
+\code{\link[=ndea]{ndea()}}, \code{\link[=reference_sets]{reference_sets()}}, \code{\link[=node]{node()}}, \code{\link[=network]{network()}}
 }

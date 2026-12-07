@@ -18,6 +18,9 @@
   system scores. `node_efficiency()` reports the proportions (`input_shares`).
 * Undesirable outputs: new argument `bad_outputs` of `node()`, for `model = "sbm"` and
   `ndea_dynamic()` (Tone, 2003).
+* New `reference_sets()`: table of the peers of every DMU and node, with their intensities.
+  `model = "additive"` now returns intensities (`lambda`), and `"classical"` and
+  `"fixed_intermediate"` also targets of the intermediates (`targets$z`).
 * New `plot()` methods: diagram of a network, and of the node efficiencies of a DMU or
   their means, for results of `ndea()`, `node_efficiency()` and `ndea_dynamic()`.
 * The default model is now `"classical"`; `"generalized"` is marked experimental.

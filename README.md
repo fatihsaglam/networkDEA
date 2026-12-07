@@ -43,6 +43,18 @@ plot(ndea(power_companies, net, model = "sbm", rts = "vrs"), dmu = "B")
 
 <img src="man/figures/network.png" alt="Three linked nodes with their efficiency scores" width="600" />
 
+Targets and reference DMUs (peers) show what an inefficient DMU could reach, and who
+it is compared with in each node:
+
+```r
+r <- ndea(power_companies, net)
+r$targets$z          # projected intermediates; also $x and $y
+reference_sets(r)    # dmu, node, peer, lambda
+```
+
+Targets are available for `"classical"`, `"sbm"`, `"fixed_intermediate"` and
+`ndea_dynamic()`, reference sets for these and `"additive"`.
+
 ## Models
 
 All models accept any serial, parallel or mixed network, under constant or

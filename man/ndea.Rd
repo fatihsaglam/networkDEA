@@ -65,10 +65,14 @@ An object of class \code{"ndea"}, a list with
 \item \code{weights}: list (one entry per DMU) of lists (one per node) with the
 multipliers (shadow prices) in original units (\code{"generalized"});
 \item \code{lambda}: list with one matrix per node (rows = evaluated DMUs, columns =
-reference DMUs) (not for \code{"additive"}, \code{"leader_follower"} and \code{"generalized"});
-\item \code{targets}: targets of the final inputs \code{x} and outputs \code{y} in original
-units, radial for \code{"classical"} and \code{"fixed_intermediate"}; for \code{"sbm"}
-also the projected intermediates \code{z};
+reference DMUs) (not for \code{"leader_follower"} and \code{"generalized"}); see
+\code{\link[=reference_sets]{reference_sets()}} for a table;
+\item \code{targets}: targets of the final inputs \code{x}, final outputs \code{y} and intermediates \code{z}
+in original units (\code{"classical"}, \code{"sbm"} and \code{"fixed_intermediate"}). For
+\code{"classical"} and \code{"fixed_intermediate"}, \code{x} and \code{y} are radial, without
+remaining slacks. For \code{"classical"}, \code{z} is the amount made by the producing node,
+which covers the use of every consuming node; it need not be unique.
+\code{"fixed_intermediate"} leaves \code{z} at the observed values;
 \item \code{slacks}: input and output slacks in original units (\code{"sbm"}). Undesirable
 outputs are included in \code{y}; their slack is the excess;
 \item \code{status}: lpSolve status codes (0 = solved);
@@ -173,9 +177,9 @@ and "Fixed Intermediate Type" network options of an older MaxDEA version
 \code{"classical"} is the one in the MaxDEA manual (9.26); its VRS version and
 \code{"fixed_intermediate"} were inferred from the observed results.
 
-Not (yet) provided: reference sets (lambdas) and projections for the
-\code{"generalized"} model, and models based on full-dimensional efficient facets
-(FDEF). Data are internally rescaled by column means; scores do not depend on
+Not provided: reference sets and targets for \code{"leader_follower"} and \code{"generalized"},
+targets for \code{"additive"} (see \code{\link[=reference_sets]{reference_sets()}}), and models based on
+full-dimensional efficient facets (FDEF). Data are internally rescaled by column means; scores do not depend on
 measurement units.
 }
 
@@ -239,6 +243,6 @@ MaxDEA Team (2026). Innovative Two-Stage and Generalized Network DEA.
 MaxDEA Software Ltd. (Not peer reviewed.)
 }
 \seealso{
-\code{\link[=node_efficiency]{node_efficiency()}}, \code{\link[=ndea_dynamic]{ndea_dynamic()}}, \code{\link[=node]{node()}}, \code{\link[=network]{network()}}, \link{taiwan_insurance}, \link{power_companies},
+\code{\link[=node_efficiency]{node_efficiency()}}, \code{\link[=reference_sets]{reference_sets()}}, \code{\link[=ndea_dynamic]{ndea_dynamic()}}, \code{\link[=node]{node()}}, \code{\link[=network]{network()}}, \link{taiwan_insurance}, \link{power_companies},
 \link{us_banks}
 }

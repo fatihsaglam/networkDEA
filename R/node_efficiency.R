@@ -97,6 +97,19 @@
             c(numeric(nrow(A)), 1), free = free)
 }
 
+# Intensities: the dual of .system_solve(), min theta subject to
+#   theta den - A' mu >= num (equality for the free intercepts), mu >= 0.
+# The first rows of A are the technology, n per node; their mu are the intensities. With
+# output orientation they are divided by the score, so that they sum to one under VRS.
+# Returns an n x N matrix, or NULL if the program fails or disagrees with the score.
+.system_lambda <- function(A, s, free, n, N, score, orientation) {
+  dir <- rep(">=", length(s$num)); dir[free] <- "="
+  r <- .solve_lp("min", c(1, numeric(nrow(A))), cbind(s$den, -t(A)), dir, s$num)
+  if (r$status != 0 || abs(r$objval - score) > 1e-6) return(NULL)
+  mu <- matrix(pmax(0, r$solution[1 + seq_len(n * N)]), n, N) # pmax: rounding errors
+  if (orientation == "output") mu / score else mu
+}
+
 # Additive efficiency decomposition (Chen, Cook, Li and Zhu, 2009), for networks.
 .ndea_additive <- function(p, network, rts, orientation, min_share, cl) {
   if (!is.numeric(min_share) || length(min_share) != 1L || is.na(min_share) ||
@@ -106,15 +119,25 @@
   mf <- .multiplier_form(p, rts, orientation)
   system <- rep(NA_real_, p$n)
   status <- integer(p$n)
+  lam <- rep(list(matrix(NA_real_, p$n, p$n, dimnames = list(p$dmu, p$dmu))), p$N)
+  names(lam) <- p$node_names
   for (o in seq_len(p$n)) {
-    r <- .system_solve(.mult_constraints(mf, o, orientation, min_share),
-                       .system_ratio(mf, "additive", o), mf$free)
+    A <- .mult_constraints(mf, o, orientation, min_share)
+    s <- .system_ratio(mf, "additive", o)
+    r <- .system_solve(A, s, mf$free)
     status[o] <- r$status
     .check_status(r, p$dmu[o], "ndea")
     system[o] <- r$objval
+    if (r$status != 0) next
+    mu <- .system_lambda(A, s, mf$free, p$n, p$N, r$objval, orientation)
+    if (is.null(mu)) {
+      warning("ndea: no reference set found for DMU ", p$dmu[o], ".", call. = FALSE)
+      next
+    }
+    for (k in seq_len(p$N)) lam[[k]][o, ] <- mu[, k]
   }
   structure(list(efficiency = data.frame(dmu = p$dmu, system = system, stringsAsFactors = FALSE),
-                 status = status, call = cl,
+                 lambda = lam, status = status, call = cl,
                  settings = list(model = "additive", rts = rts, orientation = orientation,
                                  min_share = min_share, nodes = p$node_names),
                  network = network),
