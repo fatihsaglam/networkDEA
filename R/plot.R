@@ -81,7 +81,7 @@ plot.ndea_network <- function(x, scores = NULL, digits = 3, col = "grey95",
   }
   label <- function(x, y, s) {
     graphics::rect(x - L$sw(s) / 2 - 0.02, y - L$sh(s) / 2 - 0.02, x + L$sw(s) / 2 + 0.02,
-                   y + L$sh(s) / 2 + 0.02, col = graphics::par("bg"), border = NA)
+                   y + L$sh(s) / 2 + 0.02, col = if (graphics::par("bg") == "transparent") "white" else graphics::par("bg"), border = NA)
     graphics::text(x, y, s, cex = cex * 0.85, font = 3)
   }
 
