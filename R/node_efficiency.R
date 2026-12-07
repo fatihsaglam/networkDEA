@@ -297,7 +297,7 @@ node_efficiency <- function(object, priority = NULL, tol = 1e-4) {
 print.node_efficiency <- function(x, digits = 3, ...) {
   cat("Node efficiencies, model ", x$model, "; priority: ",
       paste(x$priority, collapse = " > "), "\n", sep = "")
-  cat("Unique for ", sum(apply(x$unique, 1, all), na.rm = TRUE), " of ", nrow(x$lower),
+  cat("Not unique for ", sum(rowSums(!x$unique, na.rm = TRUE) > 0), " of ", nrow(x$lower),
       " DMUs; [lower, upper] shown where not unique\n\n", sep = "")
   f <- function(v) formatC(v, digits = digits, format = "f")
   tab <- data.frame(dmu = x$efficiency$dmu, system = f(x$efficiency$system))

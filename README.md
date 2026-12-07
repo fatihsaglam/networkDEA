@@ -30,7 +30,7 @@ ndea(power_companies, net)                                   # classical, CRS
 ndea(power_companies, net, model = "sbm", rts = "vrs",       # slacks-based
      link = "free", omega = c(0.4, 0.2, 0.4))
 
-# node scores of the classical and additive models are often not unique:
+# node scores of the classical and additive models need not be unique, or defined:
 # scores by order of priority, with lower and upper bounds
 node_efficiency(ndea(power_companies, net), priority = "distribution")
 ```

@@ -147,3 +147,12 @@ test_that("validation and methods", {
   expect_s3_class(as.data.frame(e), "data.frame")
   expect_output(print(ndea(d, net, model = "additive")), "additive")
 })
+
+test_that("print counts nodes without weight as undefined, not as not unique", {
+  net <- network(node("g", inputs = "labor1", z_out = "link12"),
+                 node("t", inputs = "labor2", z_in = "link12", outputs = "large", z_out = "link23"),
+                 node("d", inputs = "labor3", z_in = "link23", outputs = "small"))
+  e <- node_efficiency(ndea(power_companies, net))
+  expect_true(anyNA(e$unique))
+  expect_output(print(e), paste("Not unique for", sum(rowSums(!e$unique, na.rm = TRUE) > 0), "of 10 DMUs"))
+})
